@@ -200,6 +200,10 @@ UiAutomator:
 - `dragWithHold` performs a real long-press drag. `pressBackReliably` dispatches back even when Compose
   navigation emits no content-change event.
 - `setAppLocales` and `setAnimationsEnabled` change device settings.
+- `answeringSystemDialog { ... }` runs a step once more after pressing Wait on another app's "isn't
+  responding" dialog, which takes window focus and makes every Espresso call fail until answered.
+  It never presses Close app, never answers a crash dialog, and leaves the app under test's own
+  dialog alone. `answerSystemDialog` presses Wait on its own.
 
 Launching and runners:
 
