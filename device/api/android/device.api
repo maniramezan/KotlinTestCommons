@@ -100,6 +100,13 @@ public final class io/github/maniramezan/testcommons/device/ObjectQueriesKt {
 	public static synthetic fun uniqueObject-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;JILjava/lang/Object;)Landroidx/test/uiautomator/UiObject2;
 }
 
+public final class io/github/maniramezan/testcommons/device/SystemDialogsKt {
+	public static final fun answerSystemDialog-SxA4cEA (Landroidx/test/uiautomator/UiDevice;Ljava/lang/String;J)Z
+	public static synthetic fun answerSystemDialog-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;Ljava/lang/String;JILjava/lang/Object;)Z
+	public static final fun answeringSystemDialog (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static synthetic fun answeringSystemDialog$default (Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class io/github/maniramezan/testcommons/device/TapTargetKt {
 	public static final fun findTapTarget (Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lio/github/maniramezan/testcommons/device/AccessibilityElement;
 }

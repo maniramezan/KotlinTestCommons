@@ -175,4 +175,19 @@ class DeviceHelpersTest {
     fun readsInstrumentationArguments() {
         assertNull(instrumentationArgument("testcommons.absent"))
     }
+
+    @Test
+    fun aFailureWithNoSystemDialogIsNotRetried() {
+        val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        assertFalse(device.answerSystemDialog(pkg))
+        var runs = 0
+        assertFailsWith<IllegalStateException> {
+            answeringSystemDialog {
+                runs++
+                throw IllegalStateException("not found")
+            }
+        }
+        assertEquals(1, runs)
+        assertEquals("ok", answeringSystemDialog { "ok" })
+    }
 }
