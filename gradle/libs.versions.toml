@@ -1,9 +1,9 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coroutines = "1.11.0"
 # Compose Multiplatform; its Android artifacts resolve to the matching androidx.compose release.
-compose = "1.12.2"
+compose = "1.13.0"
 androidxActivity = "1.13.0"
 # The androidx.compose release that Compose Multiplatform `compose` resolves to on Android.
 androidxCompose = "1.12.1"
