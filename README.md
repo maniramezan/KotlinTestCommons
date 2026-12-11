@@ -164,7 +164,8 @@ require nodes to be displayed:
 
 - Waits: `waitUntilDisplayed`, `waitUntilGone`, `waitForText`, `waitForTag`, `waitForContentDescription`.
 - State selection: `waitForAnyTag` returns the first existing tag in argument order, including off-screen nodes.
-- Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`.
+- Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`, and `onTextInputNode`, which
+  finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
 - Scrolling: `scrollContainer` picks the largest container on an axis; `scrollByViewport` and `scrollToNode`
   use semantics actions, so they work with lazy lists.
 - Assertions: `assertMinimumTouchTarget`, `replaceTextVerified`, `assertReadingOrder`, `assertNoOverlap`,

@@ -57,6 +57,11 @@ public final class io/github/maniramezan/testcommons/compose/ScrollingKt {
 	public static synthetic fun scrollToNode$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Landroidx/compose/ui/test/SemanticsNodeInteraction;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 }
 
+public final class io/github/maniramezan/testcommons/compose/TextInputKt {
+	public static final fun onTextInputNode (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Z)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun onTextInputNode$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+}
+
 public final class io/github/maniramezan/testcommons/compose/ThemedComposeRule : androidx/compose/ui/test/junit4/ComposeContentTestRule {
 	public static final field $stable I
 	public fun <init> (Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/test/junit4/ComposeContentTestRule;)V
