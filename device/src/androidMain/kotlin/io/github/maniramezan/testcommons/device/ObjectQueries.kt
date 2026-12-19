@@ -124,12 +124,18 @@ internal fun <T> scrollWithinBudget(maxScrolls: Int, findTarget: () -> T?, scrol
 
 /**
  * Returns whether a text replacement succeeded: exact text for plain fields; for password fields,
- * which report masks, any change to nonempty content. [isPassword] is read only when the text
- * differs from [expected] and the content changed.
+ * which report masks, nonempty content that either changed or has the expected length (a
+ * mask of the same length as the previous value is indistinguishable from no change). [isPassword]
+ * is read only when the text differs from [expected] and the content could match.
  */
 internal fun textReplaced(before: String, after: String, expected: String, isPassword: () -> Boolean): Boolean =
     after == expected ||
-        (expected.isNotEmpty() && after.isNotEmpty() && after != before && isPassword())
+        (
+            expected.isNotEmpty() &&
+                after.isNotEmpty() &&
+                (after != before || after.length == expected.length) &&
+                isPassword()
+            )
 
 private fun UiObject2.isPassword(): Boolean {
     val bounds = runCatching { visibleBounds }.getOrNull() ?: return false

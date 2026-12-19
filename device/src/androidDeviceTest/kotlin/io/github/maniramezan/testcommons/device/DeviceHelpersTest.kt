@@ -26,6 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(AndroidJUnit4::class)
@@ -139,7 +140,16 @@ class DeviceHelpersTest {
     @Test
     fun gesturesAndBackNavigation() {
         val save = device.uniqueObject(By.text("Save")).visibleBounds
-        assertTrue(device.dragWithHold(save.centerX(), save.centerY(), save.centerX(), save.centerY() + 50, 100, 0))
+        assertTrue(
+            device.dragWithHold(
+                fromX = save.centerX(),
+                fromY = save.centerY(),
+                toX = save.centerX(),
+                toY = save.centerY() + 50,
+                duration = 100.milliseconds,
+                hold = Duration.ZERO,
+            ),
+        )
         assertTrue(device.pressBackReliably())
     }
 
