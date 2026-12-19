@@ -28,6 +28,11 @@ public final class io/github/maniramezan/testcommons/compose/MatchersKt {
 	public static synthetic fun onNodeWithRequiredContentDescription$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Ljava/lang/String;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 }
 
+public final class io/github/maniramezan/testcommons/compose/RuleSelectedCountKt {
+	public static final fun assertSelectedCount-zkXUZaI (Landroidx/compose/ui/test/junit4/ComposeTestRule;Landroidx/compose/ui/test/SemanticsMatcher;IJZ)V
+	public static synthetic fun assertSelectedCount-zkXUZaI$default (Landroidx/compose/ui/test/junit4/ComposeTestRule;Landroidx/compose/ui/test/SemanticsMatcher;IJZILjava/lang/Object;)V
+}
+
 public final class io/github/maniramezan/testcommons/compose/RuleWaitsKt {
 	public static final fun waitForAnyTag-SxA4cEA (Landroidx/compose/ui/test/junit4/ComposeTestRule;[Ljava/lang/String;J)Ljava/lang/String;
 	public static synthetic fun waitForAnyTag-SxA4cEA$default (Landroidx/compose/ui/test/junit4/ComposeTestRule;[Ljava/lang/String;JILjava/lang/Object;)Ljava/lang/String;
@@ -50,6 +55,18 @@ public final class io/github/maniramezan/testcommons/compose/ScrollingKt {
 	public static synthetic fun scrollContainer$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 	public static final fun scrollToNode (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Landroidx/compose/ui/test/SemanticsNodeInteraction;Z)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 	public static synthetic fun scrollToNode$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Landroidx/compose/ui/test/SemanticsNodeInteraction;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+}
+
+public final class io/github/maniramezan/testcommons/compose/SelectedCountKt {
+	public static final fun assertSelectedCount-zkXUZaI (Landroidx/compose/ui/test/ComposeUiTest;Landroidx/compose/ui/test/SemanticsMatcher;IJZ)V
+	public static synthetic fun assertSelectedCount-zkXUZaI$default (Landroidx/compose/ui/test/ComposeUiTest;Landroidx/compose/ui/test/SemanticsMatcher;IJZILjava/lang/Object;)V
+	public static final fun selectedCount (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Z)I
+	public static synthetic fun selectedCount$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;ZILjava/lang/Object;)I
+}
+
+public final class io/github/maniramezan/testcommons/compose/TextInputKt {
+	public static final fun onTextInputNode (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;Z)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun onTextInputNode$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Landroidx/compose/ui/test/SemanticsMatcher;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 }
 
 public final class io/github/maniramezan/testcommons/compose/ThemedComposeRule : androidx/compose/ui/test/junit4/ComposeContentTestRule {

@@ -26,17 +26,17 @@ Android dependencies below use a regular Android application's source-set names.
 <!-- x-release-please-start-version -->
 ```kotlin
 dependencies {
-    testImplementation("io.github.maniramezan.testcommons:core:0.3.0")
-    testImplementation("io.github.maniramezan.testcommons:junit:0.3.0")
-    testImplementation("io.github.maniramezan.testcommons:coroutines:0.3.0")
-    androidTestImplementation("io.github.maniramezan.testcommons:compose:0.3.0")
-    androidTestImplementation("io.github.maniramezan.testcommons:device:0.3.0")
+    testImplementation("io.github.maniramezan.testcommons:core:0.4.0")
+    testImplementation("io.github.maniramezan.testcommons:junit:0.4.0")
+    testImplementation("io.github.maniramezan.testcommons:coroutines:0.4.0")
+    androidTestImplementation("io.github.maniramezan.testcommons:compose:0.4.0")
+    androidTestImplementation("io.github.maniramezan.testcommons:device:0.4.0")
 }
 ```
 <!-- x-release-please-end -->
 
 <!-- x-release-please-start-version -->
-The example pins `0.3.0`.
+The example pins `0.4.0`.
 <!-- x-release-please-end -->
 
 Use a specific [release](https://github.com/maniramezan/KotlinTestCommons/releases). Tags are bare SemVer
@@ -164,7 +164,10 @@ require nodes to be displayed:
 
 - Waits: `waitUntilDisplayed`, `waitUntilGone`, `waitForText`, `waitForTag`, `waitForContentDescription`.
 - State selection: `waitForAnyTag` returns the first existing tag in argument order, including off-screen nodes.
-- Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`.
+- Selection counts: `selectedCount(candidates)` reads how many matching nodes report `selected`; `assertSelectedCount(candidates, expected)`
+  waits for at least one candidate and an exact count, and fails on no candidates even for zero.
+- Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`, and `onTextInputNode`, which
+  finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
 - Scrolling: `scrollContainer` picks the largest container on an axis; `scrollByViewport` and `scrollToNode`
   use semantics actions, so they work with lazy lists.
 - Assertions: `assertMinimumTouchTarget`, `replaceTextVerified`, `assertReadingOrder`, `assertNoOverlap`,
