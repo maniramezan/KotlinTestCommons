@@ -9,10 +9,6 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.maniramezan.testcommons.Frame
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-
-/** The default wait budget for device helpers: five seconds. */
-public val DefaultDeviceTimeout: Duration = 5.seconds
 
 /**
  * Waits for exactly one object matching [selector] and returns it.
@@ -23,7 +19,6 @@ public val DefaultDeviceTimeout: Duration = 5.seconds
  * @param timeout The nonnegative wait budget for at least one match.
  * @return The unique object.
  * @throws AssertionError when nothing matches in time or more than one object matches.
- * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = DefaultDeviceTimeout): UiObject2 {
     if (wait(Until.hasObject(selector), waitMillis(timeout)) != true) {
@@ -37,6 +32,20 @@ public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = Defau
 }
 
 /**
+ * Waits until no object matches [selector].
+ *
+ * @param selector Selects the object.
+ * @param timeout The nonnegative wait budget.
+ * @throws IllegalArgumentException when [timeout] is negative.
+ * @throws AssertionError when an object still matches after [timeout].
+ */
+public fun UiDevice.waitUntilGone(selector: BySelector, timeout: Duration = DefaultDeviceTimeout) {
+    if (wait(Until.gone(selector), waitMillis(timeout)) != true) {
+        throw AssertionError("An object still matches $selector after $timeout")
+    }
+}
+
+/**
  * Replaces the text of the single field matching [selector] and verifies the result.
  *
  * Password fields report masked text, so for them this only verifies that the text changed. The
@@ -46,7 +55,6 @@ public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = Defau
  * @param text The new contents.
  * @param timeout The nonnegative wait budget for the field to appear.
  * @throws AssertionError when the field is ambiguous, missing, or holds different text afterward.
- * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.setTextVerified(
     selector: BySelector,
@@ -109,11 +117,6 @@ public fun UiDevice.scrollUntilVisible(
         }
     },
 )
-
-internal fun waitMillis(timeout: Duration): Long {
-    require(!timeout.isNegative()) { "timeout must be nonnegative" }
-    return timeout.inWholeMilliseconds
-}
 
 internal fun <T> scrollWithinBudget(maxScrolls: Int, findTarget: () -> T?, scroll: () -> Boolean): T? {
     findTarget()?.let { return it }

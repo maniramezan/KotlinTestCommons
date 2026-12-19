@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 /** Stands in for Espresso's package-private exception, which is matched by its simple name. */
 private class RootViewWithoutFocusException : RuntimeException("no window has focus")
 
-class SystemDialogsTest {
+class AnrDialogsTest {
     private var runs = 0
     private var looks = 0
 

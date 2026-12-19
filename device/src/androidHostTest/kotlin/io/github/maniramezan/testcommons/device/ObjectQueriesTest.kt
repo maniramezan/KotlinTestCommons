@@ -3,7 +3,9 @@ package io.github.maniramezan.testcommons.device
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ObjectQueriesTest {
     @Test
@@ -55,5 +57,27 @@ class ObjectQueriesTest {
         assertFailsWith<IllegalStateException> {
             scrollWithinBudget(3, { null }) { error("scroll failed") }
         }
+    }
+
+    @Test
+    fun textReplacementVerification() {
+        assertTrue(textReplaced("", "abc", "abc") { false })
+        assertFalse(textReplaced("", "ab", "abc") { false })
+        assertTrue(textReplaced("", "•••", "abc") { true })
+        assertTrue(textReplaced("•••", "•••", "abc") { true })
+        assertFalse(textReplaced("••", "••", "abc") { true })
+        assertFalse(textReplaced("x", "", "abc") { true })
+        assertTrue(textReplaced("x", "", "") { true })
+    }
+
+    @Test
+    fun passwordDetectionRunsOnlyWhenTheTextDiffers() {
+        var checks = 0
+        assertTrue(textReplaced("", "abc", "abc") { checks++ >= 0 })
+        assertFalse(textReplaced("same", "same", "abc") { checks++ >= 0 })
+        assertFalse(textReplaced("x", "", "abc") { checks++ >= 0 })
+        assertEquals(0, checks)
+        assertTrue(textReplaced("", "•••", "abc") { checks++ >= 0 })
+        assertEquals(1, checks)
     }
 }

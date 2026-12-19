@@ -1,50 +1,64 @@
 package io.github.maniramezan.testcommons.device
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import kotlin.time.Duration
 
 /**
  * Launches the instrumented app's launcher activity in a fresh task.
  *
- * Use it in a test that instruments the app under test; close the scenario when done.
+ * Use it in a test that instruments the app under test, and close the scenario when done. To start
+ * an app the test does not instrument, use UiAutomator's `uiAutomator { startApp(packageName) }`.
  *
+ * ```kotlin
+ * launchTargetApp { putExtra("onboarding", false) }.use { scenario -> ... }
+ * ```
+ *
+ * @param configure Adjusts the launch intent, for example to add extras. Keep its action,
+ *   categories, and component, which identify the launched activity.
  * @return The scenario for the launched activity.
  * @throws IllegalStateException when the app has no launcher activity.
  */
-public fun launchTargetApp(): ActivityScenario<Activity> {
+public fun launchTargetApp(configure: Intent.() -> Unit = {}): ActivityScenario<Activity> {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val intent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
-        "No launcher activity found for ${context.packageName}"
-    }
-    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    return ActivityScenario.launch(intent)
+    return ActivityScenario.launch(targetLaunchIntent(context).apply(configure))
 }
 
 /**
- * Launches another installed app's launcher activity in a fresh task and waits for its window.
+ * Opens [uri] in the instrumented app in a fresh task, as a link from another app would.
  *
- * Use it from UiAutomator tests that drive an app they do not instrument.
+ * The intent is an `ACTION_VIEW` of [uri] limited to the app under test, so the app's own intent
+ * filters choose the activity. Add `Intent.CATEGORY_BROWSABLE` in [configure] to require a filter
+ * that accepts links from a browser.
  *
- * @param packageName The app to launch.
- * @param timeout The nonnegative wait budget for the app's window to appear.
- * @throws IllegalStateException when the app has no launcher activity.
- * @throws AssertionError when the app's window does not appear in time.
- * @throws IllegalArgumentException when [timeout] is negative.
+ * @param uri The link to open, such as `https://example.com/items/42` or `example://items/42`.
+ * @param configure Adjusts the intent before it is sent. Keep its action and data, which identify
+ *   the launched activity.
+ * @return The scenario for the activity that handled the link.
+ * @throws IllegalStateException when no activity of the app handles [uri].
  */
-public fun UiDevice.launchPackage(packageName: String, timeout: Duration = DefaultDeviceTimeout) {
-    val context = InstrumentationRegistry.getInstrumentation().context
-    val intent = checkNotNull(context.packageManager.getLaunchIntentForPackage(packageName)) {
-        "No launcher activity found for $packageName"
+public fun launchDeepLink(uri: Uri, configure: Intent.() -> Unit = {}): ActivityScenario<Activity> {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val intent = deepLinkIntent(uri, context.packageName).apply(configure)
+    checkNotNull(intent.resolveActivity(context.packageManager)) {
+        "No activity of ${context.packageName} handles $uri"
     }
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    context.startActivity(intent)
-    if (wait(Until.hasObject(By.pkg(packageName).depth(0)), waitMillis(timeout)) != true) {
-        throw AssertionError("$packageName did not show a window within $timeout")
-    }
+    return ActivityScenario.launch(intent)
 }
+
+/** Returns the launcher intent of [context]'s app, starting a fresh task. */
+internal fun targetLaunchIntent(context: Context): Intent {
+    val intent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
+        "No launcher activity found for ${context.packageName}"
+    }
+    return intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+}
+
+/** Returns an intent that views [uri] in [packageName], starting a fresh task. */
+internal fun deepLinkIntent(uri: Uri, packageName: String): Intent =
+    Intent(Intent.ACTION_VIEW, uri)
+        .setPackage(packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
