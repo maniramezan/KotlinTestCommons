@@ -15,7 +15,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlin.time.ExperimentalTime::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class GreetingCacheTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()

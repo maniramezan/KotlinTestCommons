@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -46,6 +47,7 @@ internal fun SampleTheme(content: @Composable () -> Unit) {
 internal fun CatalogScreen(state: CatalogState, onReload: () -> Unit) {
     val name = rememberTextFieldState()
     var savedName by rememberSaveable { mutableStateOf("") }
+    var selectedLesson by rememberSaveable { mutableStateOf<Int?>(null) }
     LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding().testTag(SampleIds.list)
             .semantics { testTagsAsResourceId = true },
@@ -100,10 +102,13 @@ internal fun CatalogScreen(state: CatalogState, onReload: () -> Unit) {
             }
 
             else -> items(state.lessons.size, key = { "lesson-$it" }) { index ->
+                val selected = selectedLesson == index
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = 64.dp)
                         .testTag(SampleIds.lesson(index + 1))
-                        .background(Color.White, RoundedCornerShape(12.dp)).padding(16.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = selected, onClick = { selectedLesson = index })
+                        .background(if (selected) Color(0xFFDDE0F7) else Color.White).padding(16.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     BasicText(state.lessons[index], style = TextStyle(fontSize = 18.sp))
