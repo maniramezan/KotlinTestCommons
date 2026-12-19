@@ -6,7 +6,7 @@ import io.github.maniramezan.testcommons.CallRecorder
 public fun main() {
     val recorder = CallRecorder<String>()
     recorder.record("resolved")
-    check(recorder.values() == listOf("resolved"))
+    check(recorder.values == listOf("resolved"))
     for (name in listOf(
         "org.junit.Test",
         "org.junit.jupiter.api.Test",

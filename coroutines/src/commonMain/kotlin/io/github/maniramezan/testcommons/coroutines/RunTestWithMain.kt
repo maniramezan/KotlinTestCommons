@@ -5,6 +5,8 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration
 
 /**
@@ -27,12 +29,14 @@ import kotlin.time.Duration
  * Return the result from the test function, as with `runTest`.
  *
  * @param dispatcher The dispatcher installed as `Dispatchers.Main` and used to run the test.
+ * @param context Extra context for the test scope, such as a `CoroutineName` or exception handler; [dispatcher] wins over any dispatcher in it.
  * @param timeout The real-time limit for the body, or `null` for `runTest`'s default.
  * @param testBody The test, run in a [TestScope] that uses [dispatcher].
  * @return The `runTest` result.
  */
 public fun runTestWithMain(
     dispatcher: TestDispatcher = StandardTestDispatcher(),
+    context: CoroutineContext = EmptyCoroutineContext,
     timeout: Duration? = null,
     testBody: suspend TestScope.() -> Unit,
 ): TestResult {
@@ -41,9 +45,9 @@ public fun runTestWithMain(
     return runThenCleanUp(
         test = {
             if (timeout == null) {
-                runTest(dispatcher, testBody = testBody)
+                runTest(context + dispatcher, testBody = testBody)
             } else {
-                runTest(dispatcher, timeout, testBody)
+                runTest(context + dispatcher, timeout, testBody)
             }
         },
         cleanup = fixture::reset,

@@ -1,5 +1,6 @@
 package io.github.maniramezan.testcommons.coroutines
 
+import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,7 +43,10 @@ class MainDispatcherTest {
     }
 
     @Test
-    fun runTestWithMainAcceptsADispatcherAndTimeout() = runTestWithMain(UnconfinedTestDispatcher(), 5.seconds) {
+    fun runTestWithMainAcceptsADispatcherAndTimeout() = runTestWithMain(
+        UnconfinedTestDispatcher(),
+        timeout = 5.seconds,
+    ) {
         var ran = false
         CoroutineScope(Dispatchers.Main).launch { ran = true }
         assertEquals(true, ran)
@@ -65,5 +69,10 @@ class MainDispatcherTest {
                 main.install()
             },
         )
+    }
+
+    @Test
+    fun runTestWithMainAppliesTheGivenContext() = runTestWithMain(context = CoroutineName("scoped")) {
+        assertEquals("scoped", coroutineContext[CoroutineName]?.name)
     }
 }

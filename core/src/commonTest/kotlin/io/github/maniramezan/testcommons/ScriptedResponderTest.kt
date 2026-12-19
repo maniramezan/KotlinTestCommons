@@ -2,6 +2,8 @@ package io.github.maniramezan.testcommons
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -11,6 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 class ScriptedResponderTest {
     @Test
@@ -66,5 +69,19 @@ class ScriptedResponderTest {
             responder.respond(1)
             assertFailsWith<IllegalStateException> { responder.hold(call = 0) }
             responder.hold(call = 1)
+        }
+
+    @Test
+    fun waitForCallsIsRealTimeInsideRunTestAndTimesOut() =
+        runTest {
+            val responder = ScriptedResponder<Int, Int>(emptyList(), fallback = Result.success(0))
+            launch(Dispatchers.Default) {
+                delay(10.milliseconds)
+                responder.respond(9)
+            }
+            assertEquals(listOf(9), responder.waitForCalls(1))
+            val timeout = assertFailsWith<ObservationTimeout> { responder.waitForCalls(2, timeout = 20.milliseconds) }
+            assertEquals(listOf(9), timeout.lastObservation)
+            assertFailsWith<IllegalArgumentException> { responder.waitForCalls(-1) }
         }
 }

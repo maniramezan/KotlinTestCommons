@@ -33,7 +33,7 @@ public fun assertReadingOrder(
 ) {
     val firstFrame = first.frameInRoot()
     val secondFrame = second.frameInRoot()
-    if (!ReadingOrder.follows(secondFrame, firstFrame, direction, rowTolerance)) {
+    if (!ReadingOrder.isReadAfter(firstFrame, secondFrame, direction, rowTolerance)) {
         throw AssertionError("Expected $secondFrame to follow $firstFrame on one row reading $direction")
     }
 }

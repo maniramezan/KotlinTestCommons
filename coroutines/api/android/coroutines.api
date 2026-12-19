@@ -8,7 +8,12 @@ public final class io/github/maniramezan/testcommons/coroutines/MainDispatcherFi
 }
 
 public final class io/github/maniramezan/testcommons/coroutines/RunTestWithMainKt {
-	public static final fun runTestWithMain-Kx4hsE0 (Lkotlinx/coroutines/test/TestDispatcher;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function2;)V
-	public static synthetic fun runTestWithMain-Kx4hsE0$default (Lkotlinx/coroutines/test/TestDispatcher;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public static final fun runTestWithMain-5_5nbZA (Lkotlinx/coroutines/test/TestDispatcher;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun runTestWithMain-5_5nbZA$default (Lkotlinx/coroutines/test/TestDispatcher;Lkotlin/coroutines/CoroutineContext;Lkotlin/time/Duration;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+}
+
+public final class io/github/maniramezan/testcommons/coroutines/VirtualClockKt {
+	public static final fun virtualClock (Lkotlinx/coroutines/test/TestScope;Lkotlin/time/Instant;)Lkotlin/time/Clock;
+	public static synthetic fun virtualClock$default (Lkotlinx/coroutines/test/TestScope;Lkotlin/time/Instant;ILjava/lang/Object;)Lkotlin/time/Clock;
 }
 

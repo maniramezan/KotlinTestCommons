@@ -27,11 +27,13 @@ kotlin {
 
 dependencies {
     api(libs.kotlinx.coroutines.test)
-    api(libs.junit4)
-    // JUnit 5 users already have Jupiter; JUnit 4 users never load the extension class.
+    // Each framework is supplied by the consumer: a JUnit 4 suite already has JUnit 4, a Jupiter suite
+    // already has Jupiter, and neither loads the other's class.
+    compileOnly(libs.junit4)
     compileOnly(libs.junit.jupiter.api)
 
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit4)
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.vintage.engine)

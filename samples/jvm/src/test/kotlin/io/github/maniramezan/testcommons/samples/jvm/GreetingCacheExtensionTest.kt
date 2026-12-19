@@ -28,6 +28,6 @@ class GreetingCacheExtensionTest {
             assertEquals("Hello, Ada!", cache.greeting("Ada"))
             assertEquals("Hello, Ada!", cache.greeting("Ada"))
         }
-        assertEquals(listOf("Ada"), requests.values())
+        assertEquals(listOf("Ada"), requests.values)
     }
 }

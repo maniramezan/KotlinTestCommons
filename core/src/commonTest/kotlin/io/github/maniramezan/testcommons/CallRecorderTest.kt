@@ -17,16 +17,16 @@ class CallRecorderTest {
     @Test
     fun recordsValuesInArrivalOrder() {
         val recorder = CallRecorder<String>()
-        assertNull(recorder.lastValue())
+        assertNull(recorder.lastValue)
         recorder.record("a")
-        val snapshot = recorder.values()
+        val snapshot = recorder.values
         recorder.record("b")
         assertEquals(listOf("a"), snapshot)
-        assertEquals(listOf("a", "b"), recorder.values())
-        assertEquals("b", recorder.lastValue())
-        assertEquals(2, recorder.count)
+        assertEquals(listOf("a", "b"), recorder.values)
+        assertEquals("b", recorder.lastValue)
+        assertEquals(2, recorder.callCount)
         recorder.reset()
-        assertEquals(0, recorder.count)
+        assertEquals(0, recorder.callCount)
     }
 
     @Test
@@ -36,7 +36,7 @@ class CallRecorderTest {
             withContext(Dispatchers.Default) {
                 List(8) { worker -> launch { repeat(250) { recorder.record(worker) } } }
             }
-            assertEquals(2000, recorder.count)
+            assertEquals(2000, recorder.callCount)
         }
 
     @Test
@@ -65,5 +65,16 @@ class CallRecorderTest {
             }
             assertEquals(listOf(1), timeout.lastObservation)
             assertFailsWith<IllegalArgumentException> { recorder.waitForCalls(-1, 1.seconds) }
+        }
+
+    @Test
+    fun waitForCallsIsRealTimeInsideRunTest() =
+        runTest {
+            val recorder = CallRecorder<Int>()
+            launch(Dispatchers.Default) {
+                delay(10.milliseconds)
+                recorder.record(7)
+            }
+            assertEquals(listOf(7), recorder.waitForCalls(1))
         }
 }

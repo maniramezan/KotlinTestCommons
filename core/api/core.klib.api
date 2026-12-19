@@ -40,13 +40,15 @@ final class <#A: kotlin/Any?, #B: kotlin/Any?> io.github.maniramezan.testcommons
 final class <#A: kotlin/Any?> io.github.maniramezan.testcommons/CallRecorder { // io.github.maniramezan.testcommons/CallRecorder|null[0]
     constructor <init>() // io.github.maniramezan.testcommons/CallRecorder.<init>|<init>(){}[0]
 
-    final val count // io.github.maniramezan.testcommons/CallRecorder.count|{}count[0]
-        final fun <get-count>(): kotlin/Int // io.github.maniramezan.testcommons/CallRecorder.count.<get-count>|<get-count>(){}[0]
+    final val callCount // io.github.maniramezan.testcommons/CallRecorder.callCount|{}callCount[0]
+        final fun <get-callCount>(): kotlin/Int // io.github.maniramezan.testcommons/CallRecorder.callCount.<get-callCount>|<get-callCount>(){}[0]
+    final val lastValue // io.github.maniramezan.testcommons/CallRecorder.lastValue|{}lastValue[0]
+        final fun <get-lastValue>(): #A? // io.github.maniramezan.testcommons/CallRecorder.lastValue.<get-lastValue>|<get-lastValue>(){}[0]
+    final val values // io.github.maniramezan.testcommons/CallRecorder.values|{}values[0]
+        final fun <get-values>(): kotlin.collections/List<#A> // io.github.maniramezan.testcommons/CallRecorder.values.<get-values>|<get-values>(){}[0]
 
-    final fun lastValue(): #A? // io.github.maniramezan.testcommons/CallRecorder.lastValue|lastValue(){}[0]
     final fun record(#A) // io.github.maniramezan.testcommons/CallRecorder.record|record(1:0){}[0]
     final fun reset() // io.github.maniramezan.testcommons/CallRecorder.reset|reset(){}[0]
-    final fun values(): kotlin.collections/List<#A> // io.github.maniramezan.testcommons/CallRecorder.values|values(){}[0]
     final suspend fun waitForCalls(kotlin/Int, kotlin.time/Duration = ...): kotlin.collections/List<#A> // io.github.maniramezan.testcommons/CallRecorder.waitForCalls|waitForCalls(kotlin.Int;kotlin.time.Duration){}[0]
 }
 
@@ -229,11 +231,10 @@ final object io.github.maniramezan.testcommons/ReadingOrder { // io.github.manir
         final fun <get-DEFAULT_ROW_TOLERANCE>(): kotlin/Float // io.github.maniramezan.testcommons/ReadingOrder.DEFAULT_ROW_TOLERANCE.<get-DEFAULT_ROW_TOLERANCE>|<get-DEFAULT_ROW_TOLERANCE>(){}[0]
 
     final fun <#A1: kotlin/Comparable<#A1>> firstAdjacentPair(kotlin.collections/Map<#A1, io.github.maniramezan.testcommons/Frame>, kotlin/Function1<#A1, #A1>, kotlin/Float = ...): kotlin/Pair<io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/Frame>? // io.github.maniramezan.testcommons/ReadingOrder.firstAdjacentPair|firstAdjacentPair(kotlin.collections.Map<0:0,io.github.maniramezan.testcommons.Frame>;kotlin.Function1<0:0,0:0>;kotlin.Float){0§<kotlin.Comparable<0:0>>}[0]
-    final fun follows(io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/ReadingDirection, kotlin/Float = ...): kotlin/Boolean // io.github.maniramezan.testcommons/ReadingOrder.follows|follows(io.github.maniramezan.testcommons.Frame;io.github.maniramezan.testcommons.Frame;io.github.maniramezan.testcommons.ReadingDirection;kotlin.Float){}[0]
+    final fun isReadAfter(io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/ReadingDirection, kotlin/Float = ...): kotlin/Boolean // io.github.maniramezan.testcommons/ReadingOrder.isReadAfter|isReadAfter(io.github.maniramezan.testcommons.Frame;io.github.maniramezan.testcommons.Frame;io.github.maniramezan.testcommons.ReadingDirection;kotlin.Float){}[0]
     final fun sharesRow(io.github.maniramezan.testcommons/Frame, io.github.maniramezan.testcommons/Frame, kotlin/Float = ...): kotlin/Boolean // io.github.maniramezan.testcommons/ReadingOrder.sharesRow|sharesRow(io.github.maniramezan.testcommons.Frame;io.github.maniramezan.testcommons.Frame;kotlin.Float){}[0]
 }
 
 final fun io.github.maniramezan.testcommons/fixtureEnvironment(kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String?>): kotlin.collections/Map<kotlin/String, kotlin/String> // io.github.maniramezan.testcommons/fixtureEnvironment|fixtureEnvironment(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String?>){}[0]
-final inline fun <#A: kotlin/Any?, #B: kotlin/Any?> io.github.maniramezan.testcommons/roundTrip(#A, kotlin/Function1<#A, #B>, kotlin/Function1<#B, #A>): #A // io.github.maniramezan.testcommons/roundTrip|roundTrip(0:0;kotlin.Function1<0:0,0:1>;kotlin.Function1<0:1,0:0>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
 final suspend fun <#A: kotlin/Any?> io.github.maniramezan.testcommons/observeFlow(kotlinx.coroutines.flow/Flow<#A>, kotlin/Int, kotlin.time/Duration, kotlin/Function1<#A, kotlin/Boolean> = ...): io.github.maniramezan.testcommons/FlowObservation<#A> // io.github.maniramezan.testcommons/observeFlow|observeFlow(kotlinx.coroutines.flow.Flow<0:0>;kotlin.Int;kotlin.time.Duration;kotlin.Function1<0:0,kotlin.Boolean>){0§<kotlin.Any?>}[0]
 final suspend fun <#A: kotlin/Any?> io.github.maniramezan.testcommons/waitUntil(kotlin.time/Duration, kotlin.time/Duration = ..., kotlin.coroutines/SuspendFunction0<#A>, kotlin/Function1<#A, kotlin/Boolean>): #A // io.github.maniramezan.testcommons/waitUntil|waitUntil(kotlin.time.Duration;kotlin.time.Duration;kotlin.coroutines.SuspendFunction0<0:0>;kotlin.Function1<0:0,kotlin.Boolean>){0§<kotlin.Any?>}[0]

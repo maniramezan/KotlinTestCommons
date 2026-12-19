@@ -1,5 +1,7 @@
 package io.github.maniramezan.testcommons
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.fetchAndUpdate
 import kotlin.concurrent.atomics.updateAndFetch
@@ -93,6 +95,8 @@ public class ScriptedResponder<Request, Response>(
     /**
      * Waits in real time until at least [count] calls have been recorded.
      *
+     * The wait runs on `Dispatchers.Default`, so it is real time even inside `runTest`.
+     *
      * @param count The nonnegative minimum number of calls.
      * @param timeout The real-time observation budget.
      * @return A snapshot of the recorded requests.
@@ -100,6 +104,8 @@ public class ScriptedResponder<Request, Response>(
      */
     public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<Request> {
         require(count >= 0) { "count must be nonnegative" }
-        return waitUntil(timeout, pollInterval = 1.milliseconds, observe = { requests }) { it.size >= count }
+        return withContext(Dispatchers.Default) {
+            waitUntil(timeout, pollInterval = 1.milliseconds, observe = { requests }) { it.size >= count }
+        }
     }
 }

@@ -26,6 +26,7 @@ application {
 dependencies {
     implementation(project(":core"))
     testImplementation(project(":junit"))
+    testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)

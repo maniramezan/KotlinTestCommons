@@ -52,7 +52,7 @@ on any thread:
 val recorder = CallRecorder<String>()
 val client = FakeClient(onRequest = recorder::record)
 client.fetch("a")
-assertEquals(listOf("a"), recorder.values())
+assertEquals(listOf("a"), recorder.values)
 ```
 
 `ScriptedResponder<Request, Response>` answers call *n* with outcome *n* and records requests. `hold(call)`
@@ -95,7 +95,9 @@ whether it matched, reached the limit, finished, or timed out. `AsyncGate` is a 
 `waiterCount` for establishing interleavings.
 
 `MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit 5) install a test dispatcher as
-`Dispatchers.Main` and always restore it:
+`Dispatchers.Main` and always restore it. The `junit` artifact does not bring JUnit 4 or Jupiter with it;
+your suite already provides the framework it runs on. With `@ExtendWith(MainDispatcherExtension::class)` the
+dispatcher is injected as a `TestDispatcher` test parameter:
 
 ```kotlin
 @get:Rule val mainDispatcher = MainDispatcherRule()
@@ -116,6 +118,9 @@ Shared `commonTest` code, which also runs on iOS, uses the `coroutines` artifact
     assertEquals("Ready", model.state)
 }
 ```
+
+`runTestWithMain(context = ...)` adds context such as a `CoroutineName` to the test scope, and
+`TestScope.virtualClock()` returns a `Clock` that reads the scope's virtual time.
 
 ## Layout geometry and reading order
 
@@ -144,7 +149,7 @@ On the JVM and Android, `TemporaryDirectory` creates a uniquely named directory 
 paths escaping it are rejected. Clean up with `remove()` or `use { }`. `FixtureDirectory` reads text or bytes
 from a root folder or a test class's resources. `SnapshotReferenceDirectory` finds an existing reference
 folder for a test class and returns `null` otherwise, so the snapshot library keeps its default.
-`fixtureEnvironment` and `roundTrip` build environments and check serialization without global state.
+`fixtureEnvironment` builds environments without global state.
 
 ## Compose UI tests
 
