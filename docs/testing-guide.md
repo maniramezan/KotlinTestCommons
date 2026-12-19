@@ -122,6 +122,12 @@ succeeds when matching nodes exist off screen. `waitForAnyTag` intentionally che
 unmerged tree and returns the first candidate tag in argument order. Follow it with `waitForTag` if
 the selected state must also be visible.
 
+`assertSelectedCount(candidates, expected)` waits, within one budget, until at least one node matches
+`candidates` and exactly `expected` of them report `Selected`. No candidates is a failure even for an
+expected count of zero, because an unloaded screen would otherwise pass. The count is of semantics nodes as
+the tree holds them, so pick a matcher that names the selectable items, such as
+`hasAnyAncestor(hasTestTag("grid"))`. `selectedCount` reads the count without waiting.
+
 For an item that has not yet been composed in a lazy list, use `scrollToNode`. Pass an explicit
 container when several lists could contain the target. UiAutomator's `scrollUntilVisible` checks
 before scrolling and after every attempt, including the final attempt. A false scroll result can mean
