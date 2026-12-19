@@ -26,6 +26,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Require the release-please token
         env:
@@ -44,13 +45,14 @@ jobs:
           target-branch: main
           skip-github-release: true
 
-  prepare:
-    name: Prepare and verify the release candidate
+  detect:
+    name: Find an unreleased version
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       release: ${{ steps.version.outputs.release }}
       version: ${{ steps.version.outputs.version }}
@@ -98,32 +100,44 @@ jobs:
             exit 1
           fi
 
-      - name: Check out the release commit
-        if: steps.version.outputs.release == 'true'
-        run: git checkout --detach "${{ steps.version.outputs.commit }}"
+  prepare:
+    name: Prepare and verify the release candidate
+    needs: detect
+    if: needs.detect.outputs.release == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.detect.outputs.commit }}
+          fetch-depth: 0
 
       - name: Set up Java
-        if: steps.version.outputs.release == 'true'
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
+      - name: Restore the Kotlin/Native toolchain and link caches
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-
+
       - name: Set up Gradle
-        if: steps.version.outputs.release == 'true'
         uses: gradle/actions/setup-gradle@v6.4.1
 
       - name: Stage and verify the release candidate
-        if: steps.version.outputs.release == 'true'
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_VERSION: ${{ needs.detect.outputs.version }}
         run: |
           ./gradlew stageRelease -PVERSION_NAME="$RELEASE_VERSION" -PRELEASE_SIGNING_ENABLED=false --no-configuration-cache
           python3 Scripts/verify-release-artifacts.py --version "$RELEASE_VERSION" --staging-repository build/release-staging --manifest build/release-manifest.json
           ./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion="$RELEASE_VERSION" -PtestCommonsRepository="$GITHUB_WORKSPACE/build/release-staging"
 
       - name: Upload publication manifest
-        if: steps.version.outputs.release == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: release-manifest
@@ -131,7 +145,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload candidate and verification evidence
-        if: always() && steps.version.outputs.release == 'true'
+        if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: release-candidate
@@ -141,14 +155,15 @@ jobs:
 
   publish:
     name: Publish to Maven Central
-    needs: prepare
-    if: needs.prepare.outputs.release == 'true'
+    needs: [detect, prepare]
+    if: needs.detect.outputs.release == 'true'
     runs-on: macos-26
+    timeout-minutes: 60
     environment: secrets
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.commit }}
+          ref: ${{ needs.detect.outputs.commit }}
 
       - name: Require publishing credentials
         env:
@@ -174,7 +189,7 @@ jobs:
 
       - name: Publish to Maven Central
         env:
-          ORG_GRADLE_PROJECT_VERSION_NAME: ${{ needs.prepare.outputs.version }}
+          ORG_GRADLE_PROJECT_VERSION_NAME: ${{ needs.detect.outputs.version }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
@@ -183,13 +198,13 @@ jobs:
 
   verify:
     name: Verify public downloads and consumers
-    needs: [prepare, publish]
+    needs: [detect, prepare, publish]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ needs.prepare.outputs.commit }}
+          ref: ${{ needs.detect.outputs.commit }}
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -202,7 +217,7 @@ jobs:
 
       - name: Wait for the publication and verify consumers
         env:
-          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_VERSION: ${{ needs.detect.outputs.version }}
         run: |
           python3 Scripts/verify-release-artifacts.py --version "$RELEASE_VERSION" --manifest build/release-manifest.json
           ./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion="$RELEASE_VERSION" --refresh-dependencies --rerun-tasks
@@ -215,8 +230,9 @@ jobs:
 
   tag:
     name: Tag the verified publication
-    needs: [prepare, verify]
+    needs: [detect, prepare, verify]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       # Tags the merged release PR, creates its GitHub Release from the PR's notes, marks the PR
       # tagged, and then opens the next release PR if releasable commits are already waiting.
@@ -228,8 +244,8 @@ jobs:
 
       - name: Require the tag on the published commit
         env:
-          TAG: ${{ needs.prepare.outputs.version }}
-          RELEASE_SHA: ${{ needs.prepare.outputs.commit }}
+          TAG: ${{ needs.detect.outputs.version }}
+          RELEASE_SHA: ${{ needs.detect.outputs.commit }}
         run: |
           set -euo pipefail
           tagged="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG^{}" "refs/tags/$TAG" | awk 'END { print $1 }')"

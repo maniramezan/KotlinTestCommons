@@ -18,6 +18,7 @@ jobs:
   verify:
     # macOS runs the iOS simulator tests of the multiplatform modules.
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -27,6 +28,15 @@ jobs:
           distribution: temurin
           # Keep in sync with release.yml and gradle/gradle-daemon-jvm.properties.
           java-version: '21'
+      # Kotlin/Native downloads LLVM and builds Compose and Skiko link caches under ~/.konan on every
+      # run; restoring them takes the iOS test link off the critical path.
+      - name: Restore the Kotlin/Native toolchain and link caches
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-
       - uses: gradle/actions/setup-gradle@v6.4.1
 
       # Tests on every target, ktlint, the public API check, and per-module coverage floors.
@@ -69,6 +79,7 @@ jobs:
     # UiAutomator and Espresso helpers need a real device; run them on an emulator.
     # API 26 is minSdk, 33 adds per-app locales, and 35 is the current target.
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -119,9 +130,7 @@ jobs:
           force-avd-creation: false
           emulator-options: ${{ matrix.cold-boot && '-no-snapshot' || '-no-snapshot-save' }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            ./gradlew :device:connectedAndroidDeviceTest
-            ./gradlew :samples:android:connectedDebugAndroidTest
+          script: ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
