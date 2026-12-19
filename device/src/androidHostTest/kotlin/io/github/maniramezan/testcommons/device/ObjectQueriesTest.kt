@@ -1,5 +1,6 @@
 package io.github.maniramezan.testcommons.device
 
+import androidx.test.uiautomator.StaleObjectException
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -79,5 +80,53 @@ class ObjectQueriesTest {
         assertEquals(0, checks)
         assertTrue(textReplaced("", "•••", "abc") { checks++ >= 0 })
         assertEquals(1, checks)
+    }
+
+    @Test
+    fun theScrollerIsResolvedOnceAndAgainOnlyAfterItGoesStale() {
+        var resolves = 0
+        val scrolled = mutableListOf<String>()
+        val cache = ScrollerCache {
+            resolves++
+            "scroller $resolves"
+        }
+        repeat(3) { assertTrue(cache.scroll { scrolled += it }) }
+        assertEquals(1, resolves)
+        assertTrue(cache.scroll { throw StaleObjectException() })
+        assertTrue(cache.scroll { scrolled += it })
+        assertEquals(2, resolves)
+        assertEquals(listOf("scroller 1", "scroller 1", "scroller 1", "scroller 2"), scrolled)
+    }
+
+    @Test
+    fun aScrollerThatCannotBeResolvedEndsTheSearch() {
+        var resolves = 0
+        val cache = ScrollerCache<String> {
+            resolves++
+            null
+        }
+        assertFalse(cache.scroll { error("unexpected scroll") })
+        assertFalse(cache.scroll { error("unexpected scroll") })
+        assertEquals(2, resolves)
+    }
+
+    @Test
+    fun otherScrollFailuresPropagate() {
+        val cache = ScrollerCache { "scroller" }
+        assertFailsWith<IllegalStateException> { cache.scroll { error("scroll failed") } }
+    }
+
+    @Test
+    fun theLargestCandidateWinsAndEachAreaIsReadOnce() {
+        val reads = mutableListOf<String>()
+        val areas = mapOf("small" to 10L, "gone" to null, "large" to 50L, "tie" to 50L)
+        val largest = largestBy(areas.keys.toList()) {
+            reads += it
+            areas.getValue(it)
+        }
+        assertEquals("large", largest)
+        assertEquals(areas.keys.toList(), reads)
+        assertNull(largestBy(listOf("gone")) { null })
+        assertNull(largestBy(emptyList<String>()) { 1L })
     }
 }

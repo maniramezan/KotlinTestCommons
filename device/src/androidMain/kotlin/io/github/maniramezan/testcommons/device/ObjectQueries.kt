@@ -14,17 +14,17 @@ import kotlin.time.Duration
  * Waits for exactly one object matching [selector] and returns it.
  *
  * Fails loudly when the selector is ambiguous, instead of acting on whichever match comes first.
+ * Each check is a single search that collects every match.
  *
  * @param selector Selects the object.
  * @param timeout The nonnegative wait budget for at least one match.
  * @return The unique object.
+ * @throws IllegalArgumentException when [timeout] is negative.
  * @throws AssertionError when nothing matches in time or more than one object matches.
  */
 public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = DefaultDeviceTimeout): UiObject2 {
-    if (wait(Until.hasObject(selector), waitMillis(timeout)) != true) {
-        throw AssertionError("No object matches $selector after $timeout")
-    }
-    val matches = findObjects(selector)
+    val matches = wait(Until.findObjects(selector), waitMillis(timeout)).orEmpty()
+    if (matches.isEmpty()) throw AssertionError("No object matches $selector after $timeout")
     return matches.singleOrNull() ?: throw AssertionError(
         "Expected one object matching $selector but found ${matches.size}: " +
             matches.joinToString { describe(it) },
@@ -77,11 +77,12 @@ public fun UiDevice.setTextVerified(
 /**
  * Scrolls until an object matching [target] is visible, within [maxScrolls] attempts.
  *
- * Scrolls [container] when given; otherwise the largest scrollable object on screen. Checks
- * before the first scroll and after the last one, and makes no scrolls for a nonpositive budget.
- * A missing explicit container ends the search. A scroll's event result does not end the search;
- * transiently stale containers are looked up again on the next attempt.
- * Gestures stay 20% inside each container edge to avoid system bars and app chrome.
+ * Scrolls [container] when given; otherwise the scrollable object with the largest visible area
+ * when the first scroll is needed. The scroller is resolved once and kept for every attempt; one
+ * that goes stale is looked up again on the next attempt. Checks before the first scroll and after
+ * the last one, and makes no scrolls for a nonpositive budget. A missing container ends the search.
+ * A scroll's event result does not end the search. Gestures stay 20% inside each container edge to
+ * avoid system bars and app chrome.
  *
  * @param target Selects the object to reveal.
  * @param container Selects the object to scroll, or `null` to pick one.
@@ -94,29 +95,65 @@ public fun UiDevice.scrollUntilVisible(
     container: BySelector? = null,
     direction: Direction = Direction.DOWN,
     maxScrolls: Int = 10,
-): UiObject2? = scrollWithinBudget(
-    maxScrolls = maxScrolls,
-    findTarget = { findObject(target) },
-    scroll = {
-        val scroller = if (container != null) {
+): UiObject2? {
+    val scroller = ScrollerCache {
+        if (container != null) {
             findObject(container)
         } else {
-            findObjects(By.scrollable(true))
-                .maxByOrNull { it.visibleBounds.width().toLong() * it.visibleBounds.height() }
-        }
-        if (scroller == null) {
-            false
-        } else {
-            try {
-                scroller.setGestureMarginPercentage(0.2f)
-                scroller.scroll(direction, 0.8f)
-            } catch (_: StaleObjectException) {
+            largestBy(findObjects(By.scrollable(true))) { candidate ->
+                runCatching { candidate.visibleBounds }.getOrNull()?.let { it.width().toLong() * it.height() }
             }
-            waitForIdle()
-            true
         }
-    },
-)
+    }
+    return scrollWithinBudget(
+        maxScrolls = maxScrolls,
+        findTarget = { findObject(target) },
+        scroll = {
+            val scrolled = scroller.scroll {
+                it.setGestureMarginPercentage(0.2f)
+                it.scroll(direction, 0.8f)
+            }
+            if (scrolled) waitForIdle()
+            scrolled
+        },
+    )
+}
+
+/** Holds the object to scroll: resolved on first use, kept across attempts, and resolved again after it goes stale. */
+internal class ScrollerCache<S : Any>(private val resolve: () -> S?) {
+    private var current: S? = null
+
+    /**
+     * Runs [action] on the scroller. A [StaleObjectException] drops the scroller so the next call
+     * resolves it again.
+     *
+     * @return `false` when no scroller can be resolved.
+     */
+    fun scroll(action: (S) -> Unit): Boolean {
+        val scroller = current ?: resolve() ?: return false
+        current = scroller
+        try {
+            action(scroller)
+        } catch (_: StaleObjectException) {
+            current = null
+        }
+        return true
+    }
+}
+
+/** Returns the candidate with the largest [area], reading each area once and skipping candidates without one. */
+internal fun <T : Any> largestBy(candidates: List<T>, area: (T) -> Long?): T? {
+    var largest: T? = null
+    var largestArea = Long.MIN_VALUE
+    for (candidate in candidates) {
+        val candidateArea = area(candidate) ?: continue
+        if (largest == null || candidateArea > largestArea) {
+            largest = candidate
+            largestArea = candidateArea
+        }
+    }
+    return largest
+}
 
 internal fun <T> scrollWithinBudget(maxScrolls: Int, findTarget: () -> T?, scroll: () -> Boolean): T? {
     findTarget()?.let { return it }

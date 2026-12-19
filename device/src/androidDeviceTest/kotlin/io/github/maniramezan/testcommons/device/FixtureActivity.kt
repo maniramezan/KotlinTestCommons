@@ -32,6 +32,10 @@ class FixtureActivity : Activity() {
                     // API 26 reports the all-caps transformed label to accessibility; keep it as written.
                     isAllCaps = false
                     setOnClickListener { status.text = "Saved" }
+                    setOnLongClickListener {
+                        status.text = "Held"
+                        true
+                    }
                 },
             )
             addView(status)

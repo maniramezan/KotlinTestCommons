@@ -177,7 +177,9 @@ the tree holds them, so pick a matcher that names the selectable items, such as
 
 For an item that has not yet been composed in a lazy list, use `scrollToNode`. Pass an explicit
 container when several lists could contain the target. UiAutomator's `scrollUntilVisible` checks
-before scrolling and after every attempt, including the final attempt. A false scroll result can mean
+before scrolling and after every attempt, including the final attempt. It resolves the container once
+and keeps it for every attempt, looking it up again only after it goes stale; without an explicit
+container it scrolls the scrollable node with the largest visible area. A false scroll result can mean
 no accessibility event arrived; the helper continues within its attempt budget. A nonpositive budget
 performs a lookup without scrolling. An explicit missing container ends the search.
 Gestures use a 20% inset from container edges so small screens do not send a return scroll into system

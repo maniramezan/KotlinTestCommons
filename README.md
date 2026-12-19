@@ -234,7 +234,8 @@ UiAutomator:
 - `uniqueObject` fails on ambiguous selectors. `waitUntilGone(selector)` waits until nothing matches.
 - `setTextVerified` checks the field's text afterward.
 - `scrollUntilVisible` makes bounded scrolls.
-- `dragWithHold` performs a real long-press drag. `pressBackReliably` dispatches back even when Compose
+- `dragWithHold` performs a real long-press drag, holding for 1.5 times the device's long-press timeout by
+  default. `pressBackReliably` dispatches back even when Compose
   navigation emits no content-change event.
 - `retryingAfterAnrDialog { ... }` runs a step once more when it failed for want of window focus
   behind another app's "isn't responding" dialog, after pressing the dialog's Wait. Espresso sends

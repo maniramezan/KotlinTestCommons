@@ -5,6 +5,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -59,6 +60,13 @@ class GesturesDeviceTest {
             ),
         )
         assertTrue(device.pressBackReliably())
+    }
+
+    @Test
+    fun theDefaultHoldOutlastsTheLongPress() {
+        val save = device.uniqueObject(By.text("Save")).visibleBounds
+        assertTrue(device.dragWithHold(save.centerX(), save.centerY(), save.centerX() + 4, save.centerY()))
+        assertTrue(device.wait(Until.hasObject(By.text("Held")), 5_000))
     }
 
     @Test
