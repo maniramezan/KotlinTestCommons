@@ -164,6 +164,8 @@ require nodes to be displayed:
 
 - Waits: `waitUntilDisplayed`, `waitUntilGone`, `waitForText`, `waitForTag`, `waitForContentDescription`.
 - State selection: `waitForAnyTag` returns the first existing tag in argument order, including off-screen nodes.
+- Selection counts: `selectedCount(candidates)` reads how many matching nodes report `selected`; `assertSelectedCount(candidates, expected)`
+  waits for at least one candidate and an exact count, and fails on no candidates even for zero.
 - Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`, and `onTextInputNode`, which
   finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
 - Scrolling: `scrollContainer` picks the largest container on an axis; `scrollByViewport` and `scrollToNode`
