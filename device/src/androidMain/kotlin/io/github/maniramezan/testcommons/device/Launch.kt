@@ -35,6 +35,7 @@ public fun launchTargetApp(): ActivityScenario<Activity> {
  * @param timeout The nonnegative wait budget for the app's window to appear.
  * @throws IllegalStateException when the app has no launcher activity.
  * @throws AssertionError when the app's window does not appear in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.launchPackage(packageName: String, timeout: Duration = DefaultDeviceTimeout) {
     val context = InstrumentationRegistry.getInstrumentation().context

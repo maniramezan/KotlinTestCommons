@@ -58,6 +58,7 @@ public class CallRecorder<T> {
      * @param count The nonnegative minimum call count.
      * @param timeout The total monotonic wait budget.
      * @return A snapshot containing at least [count] calls.
+     * @throws IllegalArgumentException when [count] or [timeout] is negative.
      * @throws ObservationTimeout with the last history when the deadline passes.
      */
     public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<T> {

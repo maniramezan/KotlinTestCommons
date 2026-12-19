@@ -13,8 +13,8 @@ import org.junit.jupiter.api.extension.ParameterContext
 import org.junit.jupiter.api.extension.ParameterResolver
 
 /**
- * A JUnit 5 extension that replaces [Dispatchers.Main] with [dispatcher] for each test and always
- * restores it afterward.
+ * A JUnit Jupiter extension, tested with Jupiter 6.x, that replaces [Dispatchers.Main] with
+ * [dispatcher] for each test and always restores it afterward.
  *
  * Register it as a field so the test can share its dispatcher with `runTest`:
  *

@@ -25,6 +25,7 @@ public data class Frame(val left: Float, val top: Float, val right: Float, val b
     /** The vertical center. */
     val centerY: Float get() = top + height / 2
 
+    /** Alternative ways to build a [Frame]. */
     public companion object {
         /**
          * Creates a frame from its origin and size.

@@ -16,6 +16,7 @@ package io.github.maniramezan.testcommons
  * ```
  *
  * @property namespace The app-wide first segment.
+ * @throws IllegalArgumentException when [namespace] is not lowercase snake_case.
  */
 public class AutomationId(public val namespace: String) {
     init {
@@ -40,6 +41,7 @@ public class AutomationId(public val namespace: String) {
         return segments.joinToString(".")
     }
 
+    /** Segment validation and key encoding, usable without an [AutomationId] instance. */
     public companion object {
         private const val HEX = "0123456789ABCDEF"
 

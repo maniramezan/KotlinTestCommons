@@ -100,6 +100,7 @@ public class ScriptedResponder<Request, Response>(
      * @param count The nonnegative minimum number of calls.
      * @param timeout The real-time observation budget.
      * @return A snapshot of the recorded requests.
+     * @throws IllegalArgumentException when [count] or [timeout] is negative.
      * @throws ObservationTimeout with the last snapshot when the deadline passes.
      */
     public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<Request> {

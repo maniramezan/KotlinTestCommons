@@ -11,6 +11,7 @@ import javax.imageio.ImageIO
  * reference outside a snapshot library.
  *
  * @return The PNG-encoded image.
+ * @throws IllegalStateException when no PNG image writer is available.
  */
 public fun SemanticsNodeInteraction.captureToPng(): ByteArray {
     val output = ByteArrayOutputStream()

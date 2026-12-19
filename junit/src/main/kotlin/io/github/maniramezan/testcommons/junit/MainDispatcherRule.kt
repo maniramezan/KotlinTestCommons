@@ -21,6 +21,8 @@ import org.junit.runner.Description
  * @Test fun loads() = runTest(mainDispatcher.dispatcher) { ... }
  * ```
  *
+ * This artifact declares JUnit 4 as `compileOnly`; projects using the rule already depend on it.
+ *
  * @property dispatcher The dispatcher installed as `Dispatchers.Main`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

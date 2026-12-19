@@ -28,6 +28,7 @@ public val LongUiTimeout: Duration = 15.seconds
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when no node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitUntilDisplayed(
     matcher: SemanticsMatcher,
@@ -44,6 +45,7 @@ public fun ComposeUiTest.waitUntilDisplayed(
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when a node is still displayed.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitUntilGone(
     matcher: SemanticsMatcher,
@@ -61,6 +63,8 @@ public fun ComposeUiTest.waitUntilGone(
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitForText(
     text: String,
@@ -77,6 +81,7 @@ public fun ComposeUiTest.waitForText(
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The first displayed node with the tag.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitForTag(
     tag: String,
@@ -91,6 +96,8 @@ public fun ComposeUiTest.waitForTag(
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitForContentDescription(
     description: String,
@@ -100,11 +107,14 @@ public fun ComposeUiTest.waitForContentDescription(
 
 /**
  * Waits until a node with any of [tags] exists in the unmerged tree, and returns the first tag
- * found in argument order. Use it when a screen can land in one of several states.
+ * found in argument order. Use it when a screen can land in one of several states. Off-screen
+ * nodes count, so follow it with [waitForTag] when the state must also be visible.
  *
  * @param tags The candidate test tags.
  * @param timeout The nonnegative wait budget.
  * @return The tag that appeared.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no node with any of the tags exists in time.
+ * @throws IllegalArgumentException when [tags] is empty or [timeout] is negative.
  */
 public fun ComposeUiTest.waitForAnyTag(
     vararg tags: String,

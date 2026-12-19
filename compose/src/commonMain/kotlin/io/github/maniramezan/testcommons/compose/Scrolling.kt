@@ -42,6 +42,9 @@ public fun SemanticsNodeInteractionsProvider.scrollContainer(vertical: Boolean =
  * @param vertical Whether to scroll vertically.
  * @param forward Whether to scroll toward the end (down or right in left-to-right layouts).
  * @param fraction The share of the viewport to scroll, from 0 (exclusive) to 1.
+ * @throws IllegalArgumentException when [fraction] is outside (0, 1].
+ * @throws IllegalStateException when the root has no size on that axis, or the screen has no
+ *   scrollable node on it.
  */
 public fun SemanticsNodeInteractionsProvider.scrollByViewport(
     vertical: Boolean = true,
@@ -69,6 +72,9 @@ public fun SemanticsNodeInteractionsProvider.scrollByViewport(
  * @param container The container to scroll, or `null` to choose one.
  * @param useUnmergedTree Whether to search the unmerged semantics tree for the target.
  * @return The revealed node.
+ * @throws IllegalStateException when [container] is `null`, no scrollable node holds the target, and
+ *   the screen has no vertical scrollable node.
+ * @throws AssertionError when the container cannot scroll a node matching [target] into view.
  */
 public fun SemanticsNodeInteractionsProvider.scrollToNode(
     target: SemanticsMatcher,
