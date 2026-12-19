@@ -46,8 +46,10 @@ sets of the supported targets instead, such as `jvmTest` and `iosTest`.
 Add `compose` only if your shared tests exercise Compose UI. For common UI tests, use
 `androidx.compose.ui.test.v2.runComposeUiTest` and opt in to `androidx.compose.ui.test.ExperimentalTestApi`
 where required. `ComposeTestRule` and `ThemedComposeRule` are available on JVM and Android; in common code,
-theme content with `setThemedContent(theme) { ... }` on `ComposeUiTest`. Device
-configuration overrides are Android-only; image capture is available on Android and desktop.
+theme content with `setThemedContent(theme) { ... }` on `ComposeUiTest`. `deviceConfiguration`, image
+capture, and `withFailureDiagnostics` work on every target; on desktop and iOS, `deviceConfiguration`
+changes Compose's composition locals only, and the Android-only settings such as locales and dark mode come
+from its Android overload.
 
 In an Android KMP library using AGP 9, enable `withHostTest {}` and `withDeviceTest {}` on the Android
 target as needed. Put `junit` in `androidHostTest` and `device` in `androidDeviceTest`, not `commonTest`.

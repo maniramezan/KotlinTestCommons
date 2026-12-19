@@ -8,7 +8,7 @@ Shared test helpers for Kotlin, Android, and Compose Multiplatform. This is the 
 | `core` | JVM, Android, iOS (`iosArm64`, `iosSimulatorArm64`), macOS (`macosArm64`), JS, Wasm (`wasmJs`) | Spies, scripted fakes, a manual clock, async waits, flow observation, layout geometry, automation IDs, temporary files and fixtures (files on JVM and Android only). No test-framework imports. | Any test source set; can also ship in tools and apps |
 | `junit` | JVM | `MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit Jupiter, tested with 6.x). | JVM and Android unit tests |
 | `coroutines` | Same as `core` | `MainDispatcherFixture` and `runTestWithMain`: swap `Dispatchers.Main` for a test dispatcher from shared `commonTest` code. | Shared `commonTest` and any coroutine tests |
-| `compose` | Android, desktop JVM, iOS (`iosArm64`, `iosSimulatorArm64`); no macOS, JS, or Wasm | Compose UI test waits, matchers, scrolling, assertions, geometry, a themed rule, device configuration overrides. | Compose UI tests |
+| `compose` | Android, desktop JVM, iOS (`iosArm64`, `iosSimulatorArm64`); no macOS, JS, or Wasm | Compose UI test waits, matchers, scrolling, gestures, assertions, geometry, themed content, device configuration overrides, image capture, and failure diagnostics. | Compose UI tests |
 | `device` | Android | Espresso waits and matchers, UiAutomator snapshots, gestures, verified text entry, launch, diagnostics, device settings. | Instrumented tests |
 
 The library targets JVM 17 bytecode and Android minSdk 26. Built with Kotlin 2.5, AGP 9, and Compose
@@ -190,23 +190,31 @@ Every one of them requires nodes to be displayed, that is at least partly on scr
 - State selection: `waitForAnyTag` returns the first tag, in argument order, with a displayed node.
 - Selection counts: `selectedCount(candidates)` reads how many matching nodes report `selected`; `assertSelectedCount(candidates, expected)`
   waits for at least one candidate and an exact count, and fails on no candidates even for zero.
-- Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`, and `onTextInputNode`, which
-  finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
+- Matchers: `hasTestTagStartingWith`, `hasRole`, `hasError`, `onNodeWithRequiredContentDescription`, and
+  `onTextInputNode`, which finds the one node that takes text among several sharing a tag, such as a search
+  bar's icon and field.
 - Scrolling: `scrollContainer(ScrollAxis)` picks the largest container on an axis; `scrollByViewport` and
   `scrollToNode` use semantics actions, so they work with lazy lists.
-- Assertions: `assertMinimumTouchTarget`, `replaceTextVerified`, `assertReadingOrder`, `assertNoOverlap`,
-  `assertContainedIn`.
+- Gestures: `dragWithHold(to)` long-presses before dragging, as reorderable lists need; `swipeToDismiss()`
+  swipes toward the end edge in either layout direction; `pullToRefresh()` pulls down and settles before release.
+- Assertions: `assertMinimumTouchTarget` (48 dp using touch bounds by default, so a small icon with an expanded hit area
+  passes), `assertClickableNodesLabelled` (every clickable node has a spoken label), `replaceTextVerified`,
+  `assertReadingOrder`, `assertNoOverlap`, `assertContainedIn`.
+- Geometry: `frameInRoot()` returns a node’s bounds in root pixels as a core `Frame`.
+- Budgets: waits default to `DefaultUiTimeout` (5 seconds). Use `LongUiTimeout` (15 seconds) for cold starts.
 - Theming: `ThemedComposeRule` wraps every JUnit 4 `setContent` in a theme and keeps the wrapped rule as
   `delegate`, so `createAndroidComposeRule<MyActivity>()` still reaches its activity. `setThemedContent` does
   the same for `ComposeUiTest` in shared, JUnit 5, and iOS tests.
-- `MainTestClock.advanceFrames(n)` steps animations frame by frame. `captureToPng()` returns PNG bytes on
-  Android and desktop.
+- `MainTestClock.advanceFrames(n)` steps animations frame by frame. `captureToPng()` returns PNG bytes on every
+  target. `withFailureDiagnostics(onFailure) { ... }` hands a failing block's semantics tree and screenshot to
+  your code while the screen is still showing, then rethrows.
 
 The `ComposeTestRule` overloads and `ThemedComposeRule` exist on JVM and Android only; on iOS, use the
 `ComposeUiTest` overloads inside `runComposeUiTest`.
 
-On Android, `deviceConfiguration` combines locale, layout direction, font scale, dark mode, and size
-overrides:
+`deviceConfiguration` combines layout direction, font scale, forced size, and window size overrides on every
+target; on desktop and iOS, where Compose's own overrides throw, it provides the composition locals instead.
+On Android an overload adds locales, dark mode, font weight, round screen, UI mode, and touchscreen:
 
 ```kotlin
 DeviceConfigurationOverride(deviceConfiguration(locales = LocaleList("fa-IR"), fontScale = 2f)) {

@@ -58,7 +58,7 @@ class CatalogScreenTest {
     @Test
     fun lessonsAndProfileRemainReachableInAShortWindowWithLargeText() {
         composeRule.setContent {
-            DeviceConfigurationOverride(deviceConfiguration(size = DpSize(640.dp, 320.dp), fontScale = 2f)) {
+            DeviceConfigurationOverride(deviceConfiguration(forcedSize = DpSize(640.dp, 320.dp), fontScale = 2f)) {
                 CatalogScreen(CatalogState(isLoading = false, lessons = List(40) { "Lesson ${it + 1}" }), onReload = {})
             }
         }

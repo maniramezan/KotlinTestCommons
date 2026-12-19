@@ -73,6 +73,7 @@ public fun SemanticsNodeInteractionsProvider.scrollByViewport(
  * @param container The container to scroll, or `null` to choose one.
  * @param useUnmergedTree Whether to search the unmerged semantics tree for the target.
  * @return The revealed node.
+ * @throws AssertionError when the container cannot scroll a node matching [target] into view.
  * @throws IllegalStateException when no container is given and the screen has no vertical scroll container.
  */
 public fun SemanticsNodeInteractionsProvider.scrollToNode(

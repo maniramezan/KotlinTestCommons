@@ -1,15 +1,26 @@
 public final class io/github/maniramezan/testcommons/compose/AssertionsKt {
-	public static final fun assertMinimumTouchTarget-3ABfNKs (Landroidx/compose/ui/test/SemanticsNodeInteraction;F)Landroidx/compose/ui/test/SemanticsNodeInteraction;
-	public static synthetic fun assertMinimumTouchTarget-3ABfNKs$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;FILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static final fun assertClickableNodesLabelled (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Z)V
+	public static synthetic fun assertClickableNodesLabelled$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;ZILjava/lang/Object;)V
+	public static final fun assertMinimumTouchTarget-lG28NQ4 (Landroidx/compose/ui/test/SemanticsNodeInteraction;FZ)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun assertMinimumTouchTarget-lG28NQ4$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;FZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 	public static final fun getMinimumTouchTargetSize ()F
 }
 
-public final class io/github/maniramezan/testcommons/compose/CaptureToPngKt {
+public final class io/github/maniramezan/testcommons/compose/CaptureToPng_skikoKt {
 	public static final fun captureToPng (Landroidx/compose/ui/test/SemanticsNodeInteraction;)[B
 }
 
 public final class io/github/maniramezan/testcommons/compose/ClockKt {
 	public static final fun advanceFrames (Landroidx/compose/ui/test/MainTestClock;I)V
+}
+
+public final class io/github/maniramezan/testcommons/compose/DeviceConfiguration_skikoKt {
+	public static final fun deviceConfiguration-R6sujlU (Landroidx/compose/ui/unit/LayoutDirection;Ljava/lang/Float;Landroidx/compose/ui/unit/DpSize;Landroidx/compose/ui/unit/DpSize;)Landroidx/compose/ui/test/DeviceConfigurationOverride;
+	public static synthetic fun deviceConfiguration-R6sujlU$default (Landroidx/compose/ui/unit/LayoutDirection;Ljava/lang/Float;Landroidx/compose/ui/unit/DpSize;Landroidx/compose/ui/unit/DpSize;ILjava/lang/Object;)Landroidx/compose/ui/test/DeviceConfigurationOverride;
+}
+
+public final class io/github/maniramezan/testcommons/compose/FailureDiagnosticsKt {
+	public static final fun withFailureDiagnostics (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
 public final class io/github/maniramezan/testcommons/compose/GeometryKt {
@@ -21,7 +32,19 @@ public final class io/github/maniramezan/testcommons/compose/GeometryKt {
 	public static final fun frameInRoot (Landroidx/compose/ui/test/SemanticsNodeInteraction;)Lio/github/maniramezan/testcommons/Frame;
 }
 
+public final class io/github/maniramezan/testcommons/compose/GesturesKt {
+	public static final fun dragWithHold-dzcTWTo (Landroidx/compose/ui/test/SemanticsNodeInteraction;Landroidx/compose/ui/test/SemanticsNodeInteraction;JJJ)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun dragWithHold-dzcTWTo$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;Landroidx/compose/ui/test/SemanticsNodeInteraction;JJJILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static final fun pullToRefresh-5qebJ5I (Landroidx/compose/ui/test/SemanticsNodeInteraction;JJ)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun pullToRefresh-5qebJ5I$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;JJILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static final fun swipeToDismiss-SxA4cEA (Landroidx/compose/ui/test/SemanticsNodeInteraction;ZJ)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+	public static synthetic fun swipeToDismiss-SxA4cEA$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;ZJILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
+}
+
 public final class io/github/maniramezan/testcommons/compose/MatchersKt {
+	public static final fun hasError (Ljava/lang/String;)Landroidx/compose/ui/test/SemanticsMatcher;
+	public static synthetic fun hasError$default (Ljava/lang/String;ILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsMatcher;
+	public static final fun hasRole-V4PA4sw (I)Landroidx/compose/ui/test/SemanticsMatcher;
 	public static final fun hasTestTagStartingWith (Ljava/lang/String;)Landroidx/compose/ui/test/SemanticsMatcher;
 	public static final fun onNodeWithRequiredContentDescription (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Ljava/lang/String;Z)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 	public static synthetic fun onNodeWithRequiredContentDescription$default (Landroidx/compose/ui/test/SemanticsNodeInteractionsProvider;Ljava/lang/String;ZILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
@@ -113,6 +136,14 @@ public final class io/github/maniramezan/testcommons/compose/ThemedComposeRuleKt
 
 public final class io/github/maniramezan/testcommons/compose/ThemedContentKt {
 	public static final fun setThemedContent (Landroidx/compose/ui/test/ComposeUiTest;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;)V
+}
+
+public final class io/github/maniramezan/testcommons/compose/UiFailureReport {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/Throwable;Ljava/lang/String;[B)V
+	public final fun getError ()Ljava/lang/Throwable;
+	public final fun getScreenshot ()[B
+	public final fun getSemanticsTree ()Ljava/lang/String;
 }
 
 public final class io/github/maniramezan/testcommons/compose/WaitsKt {
