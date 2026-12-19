@@ -6,7 +6,7 @@
 - Module rules:
   - `core` (KMP: `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs`) must stay free of JUnit, kotlin-test, coroutines-test, Compose, and AndroidX Test so tools and apps can ship it. Its only dependency is `kotlinx-coroutines-core`. Java file helpers go in `jvmSharedMain`.
   - `coroutines` (KMP: same targets as `core`) holds `Dispatchers.Main` test helpers for shared `commonTest` code. It exposes `kotlinx-coroutines-test` as an `api` dependency.
-  - `junit` (JVM) holds JUnit 4 rules and JUnit Jupiter extensions (tested with Jupiter 6.x). Jupiter stays `compileOnly`; JUnit 4 and `kotlinx-coroutines-test` are `api`.
+  - `junit` (JVM) holds JUnit 4 rules and JUnit Jupiter extensions (tested with Jupiter 6.x). JUnit 4 and Jupiter stay `compileOnly`, so the consumer supplies its framework; `kotlinx-coroutines-test` is `api`.
   - `compose` (KMP: `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`) holds Compose UI test helpers. Common helpers target `ComposeUiTest`/`SemanticsNodeInteractionsProvider`; JUnit 4 `ComposeTestRule` helpers go in `jvmSharedMain`; `DeviceConfigurationOverride` helpers are Android-only.
   - `device` (Android-only KMP) holds Espresso and UiAutomator helpers. Move device-free logic into internal functions with host tests.
 - Helpers are generic: no app, product, or design-system identifiers. Take app-specific details, such as a theme or an ID namespace, as parameters.

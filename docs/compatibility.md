@@ -20,9 +20,10 @@ in this table differs from the [version catalog](../gradle/libs.versions.toml) o
 | JUnit Jupiter | 6.1.3 |
 | Android instrumented-test emulator | API 26, 33, 35 |
 
-The version catalog pins all dependency and plugin versions. JUnit's Jupiter extension API is
-`compileOnly` in `junit`; a Jupiter consumer supplies its API, engine, and launcher. A JUnit 4
-consumer does not need Jupiter. Android applications using AGP 9 use its built-in Kotlin support.
+The version catalog pins all dependency and plugin versions. JUnit 4 and the Jupiter API are both
+`compileOnly` in `junit`: a JUnit 4 consumer supplies `junit:junit`, and a Jupiter consumer supplies
+its API, engine, and launcher. Neither needs the other framework. Android applications using AGP 9 use
+its built-in Kotlin support.
 
 ## Minimum consumer toolchain
 
@@ -35,12 +36,12 @@ several expose their dependencies through `api`. A consumer therefore needs at l
   `junit` expose `kotlinx-coroutines-test`, through `api`. Gradle raises a lower version on the
   consumer's classpath to 1.11.0.
 - **Compose Multiplatform 1.13.0** (androidx.compose 1.13.0 on Android) for `compose`. It exposes
-  `ui-test`, plus `ui-test-junit4` on JVM and Android, through `api`, and depends on the Compose
-  runtime and UI, so Gradle raises the consumer's Compose UI dependencies to 1.13.0.
+  the Compose runtime, `ui`, and `ui-test`, plus `ui-test-junit4` on JVM and Android, through `api`,
+  so Gradle raises the consumer's Compose runtime and UI dependencies to 1.13.0.
 
-`junit` and `device` also expose JUnit 4.13.2 through `api`, and `device` exposes AndroidX Test
-(core, runner, Espresso, and UiAutomator at the catalog versions). Older versions of these toolchains
-are not tested.
+`device` also exposes JUnit 4.13.2 and AndroidX Test (core, runner, Espresso, and UiAutomator at the
+catalog versions) through `api`. `junit` exposes neither JUnit 4 nor Jupiter; it is tested with the
+JUnit 4 and Jupiter versions in the table. Older versions of these toolchains are not tested.
 
 ## Targets per artifact
 

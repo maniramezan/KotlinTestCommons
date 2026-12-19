@@ -2,8 +2,9 @@
 
 Choose dependencies according to where tests run. `core` contains no test framework and can also be
 used in development tools. `junit`, `coroutines`, `compose`, and `device` belong in test configurations.
-Some of them expose test libraries through `api`: `coroutines` and `junit` bring `kotlinx-coroutines-test`,
-`junit` and `device` bring JUnit 4, `device` brings AndroidX Test, and `compose` brings Compose `ui-test`.
+Some of them expose libraries through `api`: `coroutines` and `junit` bring `kotlinx-coroutines-test`,
+`device` brings JUnit 4 and AndroidX Test, and `compose` brings the Compose runtime, `ui`, and `ui-test`.
+`junit` brings neither JUnit 4 nor Jupiter; the suite supplies the framework it runs on.
 See the [compatibility and verification matrix](compatibility.md) for tested versions, the minimum
 consumer toolchain, each artifact's exact targets, and platform limits.
 
@@ -120,7 +121,9 @@ JUnit Platform. The
 is needed only when running JUnit 4 tests through the same platform.
 
 Register the extension as an instance field with `@JvmField` and `@RegisterExtension`, and pass
-`mainDispatcher.dispatcher` to `runTest`. See the
+`mainDispatcher.dispatcher` to `runTest`. Alternatively, annotate the class with
+`@ExtendWith(MainDispatcherExtension::class)` and declare a `TestDispatcher` test parameter; the
+extension injects the dispatcher it installed. See the
 [complete Jupiter example](../samples/jvm/src/test/kotlin/io/github/maniramezan/testcommons/samples/jvm/GreetingCacheExtensionTest.kt).
 Both dispatcher adapters change global `Dispatchers.Main`; avoid running tests that replace Main in
 parallel within one JVM.
@@ -129,13 +132,16 @@ parallel within one JVM.
 
 `runTest` advances a coroutine test scheduler. `ManualClock` advances only injected time and its own
 sleepers. Advancing either one does not advance the other. Use `runCurrent()` to establish a suspended
-request or sleeper on the test scheduler before releasing a gate or advancing the manual clock.
+request or sleeper on the test scheduler before releasing a gate or advancing the manual clock. When
+code under test takes a `Clock` and should follow `runTest`'s virtual time instead, pass
+`TestScope.virtualClock()` from the `coroutines` artifact.
 
-`waitUntil`, `CallRecorder.waitForCalls`, `ScriptedResponder.waitForCalls`, and
-`ManualClock.waitForSleepers` measure real time but suspend with `delay`. When called from `runTest`
-while work happens on a real dispatcher, wrap the wait in `withContext(Dispatchers.Default)` to avoid
-spinning through virtual delays. For work scheduled entirely on the test scheduler, use `runCurrent`,
-`advanceTimeBy`, or `advanceUntilIdle` instead.
+`CallRecorder.waitForCalls`, `ScriptedResponder.waitForCalls`, and `ManualClock.waitForSleepers` measure
+real time and run their wait on `Dispatchers.Default`, so they wait in real time even inside `runTest`.
+`waitUntil` measures real time but suspends with `delay` on the caller's dispatcher. When it is called
+from `runTest` while work happens on a real dispatcher, wrap it in `withContext(Dispatchers.Default)` to
+avoid spinning through virtual delays. For work scheduled entirely on the test scheduler, use
+`runCurrent`, `advanceTimeBy`, or `advanceUntilIdle` instead.
 
 Register `ScriptedResponder.hold(call)` before starting that call. Its zero-based call index determines
 the response even when held calls finish out of order. Cancellation removes the gate waiter and
@@ -185,11 +191,15 @@ app behavior when the exact value matters.
 
 ## Troubleshooting
 
-**`ObservationTimeout` or a spinning wait inside `runTest`.** `waitUntil`, `waitForCalls`, and
-`waitForSleepers` measure a real-time deadline but poll with `delay`, which `runTest` skips in virtual
-time. When the observed work runs on another thread, wrap the wait in
-`withContext(Dispatchers.Default) { ... }` so it polls in real time. When the work runs on the test
-scheduler, use `runCurrent()` or `advanceUntilIdle()` instead of a real-time wait.
+**`ObservationTimeout` or a spinning wait inside `runTest`.** `waitUntil` measures a real-time deadline
+but polls with `delay` on the caller's dispatcher, which `runTest` skips in virtual time. When the
+observed work runs on another thread, wrap the wait in `withContext(Dispatchers.Default) { ... }` so it
+polls in real time. `waitForCalls` and `waitForSleepers` already wait on `Dispatchers.Default`. When the
+work runs on the test scheduler, prefer `runCurrent()` or `advanceUntilIdle()`, which finish it
+deterministically without a real-time budget.
+
+**`MainDispatcherRule` fails with `NoClassDefFoundError` for an `org.junit` class.** `junit` declares
+JUnit 4 as `compileOnly`. Add `junit:junit` to the test classpath; an Android app usually has it already.
 
 **Espresso fails with `RootViewWithoutFocusException`.** Another app's "isn't responding" dialog has
 taken window focus. Wrap the step in `answeringSystemDialog { ... }`, which presses the dialog's Wait

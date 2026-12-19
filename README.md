@@ -17,10 +17,10 @@ Multiplatform 1.13; consumers need at least the Kotlin, Compose, and coroutines 
 requires JDK 21 and Android SDK 37.1; iOS tests also require macOS and Xcode.
 
 Some artifacts expose their dependencies through `api`: `coroutines` and `junit` bring
-`kotlinx-coroutines-test`, `junit` and `device` bring JUnit 4, `device` brings AndroidX Test, and
-`compose` brings Compose `ui-test` (plus `ui-test-junit4` on JVM and Android). The
-[compatibility matrix](docs/compatibility.md#targets-per-artifact) lists each artifact's exact targets
-and the helpers limited to some of them.
+`kotlinx-coroutines-test`, `device` brings JUnit 4 and AndroidX Test, and `compose` brings the Compose
+runtime, `ui`, and `ui-test` (plus `ui-test-junit4` on JVM and Android). `junit` brings neither JUnit 4
+nor Jupiter. The [compatibility matrix](docs/compatibility.md#targets-per-artifact) lists each
+artifact's exact targets and the helpers limited to some of them.
 
 Start with the [runnable sample apps](samples/README.md), the [testing guide](docs/testing-guide.md),
 the [compatibility matrix](docs/compatibility.md), or browse the [API documentation](https://maniramezan.github.io/KotlinTestCommons/).
@@ -62,7 +62,7 @@ client.fetch("a")
 assertEquals(listOf("a"), recorder.values)
 ```
 
-`lastValue()` returns the newest value or `null`, `count` is the number recorded, `reset()` clears the
+`lastValue` is the newest value or `null`, `callCount` is the number recorded, `reset()` clears the
 history, and `waitForCalls(n)` waits in real time for at least *n* calls.
 
 `ScriptedResponder<Request, Response>` answers call *n* with outcome *n* and records requests. `hold(call)`
@@ -91,7 +91,7 @@ clock.advanceBy(300.milliseconds)
 ```
 
 `advanceTo(elapsed)` and `sleepUntil(deadline)` take an absolute time since the clock's `start` instead
-of a relative duration. For code that calls `delay` directly, prefer `runTest` and its virtual time.
+of a relative duration; `advanceTo` rejects a target earlier than the current time. For code that calls `delay` directly, prefer `runTest` and its virtual time.
 
 `waitUntil` polls with a monotonic real-time deadline and throws `ObservationTimeout` with the last value:
 
@@ -147,7 +147,7 @@ assertReadingOrder(onNodeWithTag("day-1"), onNodeWithTag("day-2"), ReadingDirect
 
 The checks also work on frames from any source. Build one with `Frame(left, top, right, bottom)` or
 `Frame.fromSize(x, y, width, height)`. `FrameGeometry` offers `isUsable`, `contains`, `overlaps`,
-`horizontallyAligned`, and `horizontalGap`; `ReadingOrder` offers `sharesRow`, `follows`, and
+`horizontallyAligned`, and `horizontalGap`; `ReadingOrder` offers `sharesRow`, `isReadAfter`, and
 `firstAdjacentPair`, which finds two adjacent items, such as consecutive days, on one row.
 
 ## Automation identifiers
@@ -162,11 +162,12 @@ Modifier.testTag(ids.make("home", "feed", "video_card", key = video.id))
 
 ## Temporary files and fixtures
 
-These helpers use `java.io` and exist on the JVM and Android only. `TemporaryDirectory` creates a uniquely named directory and writes nested files;
-paths escaping it are rejected. Clean up with `remove()` or `use { }`. `FixtureDirectory` reads text or bytes
-from a root folder or a test class's resources. `SnapshotReferenceDirectory` finds an existing reference
-folder for a test class and returns `null` otherwise, so the snapshot library keeps its default.
-`fixtureEnvironment` builds environments without global state.
+These helpers use `java.io` and exist on the JVM and Android only. `TemporaryDirectory` creates a
+uniquely named directory and writes nested files; paths escaping it are rejected. Clean up with
+`remove()` or `use { }`. `FixtureDirectory` reads text or bytes from a root folder or a test class's
+resources. `SnapshotReferenceDirectory` finds an existing reference folder for a test class and returns
+`null` otherwise, so the snapshot library keeps its default. `fixtureEnvironment` builds environments
+without global state.
 
 ## Compose UI tests
 
