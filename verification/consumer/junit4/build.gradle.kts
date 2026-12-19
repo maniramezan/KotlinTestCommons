@@ -20,4 +20,5 @@ java {
 dependencies {
     testImplementation("io.github.maniramezan.testcommons:junit:${project.version}")
     testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit4)
 }

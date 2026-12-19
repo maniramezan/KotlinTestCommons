@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.extension.AfterEachCallback
 import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
+import org.junit.jupiter.api.extension.ParameterContext
+import org.junit.jupiter.api.extension.ParameterResolver
 
 /**
  * A JUnit 5 extension that replaces [Dispatchers.Main] with [dispatcher] for each test and always
@@ -22,6 +24,13 @@ import org.junit.jupiter.api.extension.ExtensionContext
  * @Test fun loads() = runTest(mainDispatcher.dispatcher) { ... }
  * ```
  *
+ * Or declare it with `@ExtendWith(MainDispatcherExtension::class)` and take the dispatcher as a
+ * test method parameter:
+ *
+ * ```kotlin
+ * @Test fun loads(dispatcher: TestDispatcher) = runTest(dispatcher) { ... }
+ * ```
+ *
  * This artifact declares JUnit Jupiter as `compileOnly`; projects using the extension already
  * depend on it.
  *
@@ -30,7 +39,8 @@ import org.junit.jupiter.api.extension.ExtensionContext
 @OptIn(ExperimentalCoroutinesApi::class)
 public class MainDispatcherExtension(public val dispatcher: TestDispatcher = StandardTestDispatcher()) :
     BeforeEachCallback,
-    AfterEachCallback {
+    AfterEachCallback,
+    ParameterResolver {
     override fun beforeEach(context: ExtensionContext) {
         Dispatchers.setMain(dispatcher)
     }
@@ -38,4 +48,12 @@ public class MainDispatcherExtension(public val dispatcher: TestDispatcher = Sta
     override fun afterEach(context: ExtensionContext) {
         Dispatchers.resetMain()
     }
+
+    override fun supportsParameter(parameterContext: ParameterContext, extensionContext: ExtensionContext): Boolean =
+        parameterContext.parameter.type == TestDispatcher::class.java
+
+    override fun resolveParameter(
+        parameterContext: ParameterContext,
+        extensionContext: ExtensionContext,
+    ): Any = dispatcher
 }
