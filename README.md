@@ -11,8 +11,8 @@ Shared test helpers for Kotlin, Android, and Compose Multiplatform. This is the 
 | `compose` | Android, desktop, iOS | Compose UI test waits, matchers, scrolling, assertions, geometry, a themed rule, device configuration overrides. | Compose UI tests |
 | `device` | Android | Espresso waits and matchers, UiAutomator snapshots, gestures, verified text entry, launch, diagnostics, device settings. | Instrumented tests |
 
-The library targets JVM 17 bytecode and Android minSdk 26. Built with Kotlin 2.4, AGP 9, and Compose
-Multiplatform 1.12. Building this repository requires JDK 21 and Android SDK 37; iOS tests also require
+The library targets JVM 17 bytecode and Android minSdk 26. Built with Kotlin 2.5, AGP 9, and Compose
+Multiplatform 1.13. Building this repository requires JDK 21 and Android SDK 37.1; iOS tests also require
 macOS and Xcode.
 
 Start with the [runnable sample apps](samples/README.md), the [testing guide](docs/testing-guide.md),

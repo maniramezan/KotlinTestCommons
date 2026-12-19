@@ -1,7 +1,7 @@
 # Compatibility and verification
 
 The published library targets JVM 17 bytecode and Android minSdk 26. Building this repository uses
-JDK 21, Android SDK 37, and the checked-in Gradle 9.8.2 wrapper. Native compilation and simulator tests
+JDK 21, Android SDK 37.1, and the checked-in Gradle 9.8.2 wrapper. Native compilation and simulator tests
 require macOS with Xcode selected.
 
 The following versions are tested together. This is a tested configuration, not a claim that every
@@ -9,11 +9,11 @@ older or newer toolchain is compatible.
 
 | Component | Tested version |
 |---|---|
-| Kotlin | 2.4.21 |
+| Kotlin | 2.5.0 |
 | Android Gradle Plugin | 9.4.1 |
 | kotlinx.coroutines | 1.11.0 |
-| Compose Multiplatform | 1.12.2 |
-| AndroidX Compose test manifest | 1.12.1 |
+| Compose Multiplatform | 1.13.0 |
+| AndroidX Compose test manifest | 1.13.0 |
 | JUnit 4 | 4.13.2 |
 | JUnit Jupiter | 6.1.3 |
 | Android instrumented-test emulator | API 26, 33, 35 |

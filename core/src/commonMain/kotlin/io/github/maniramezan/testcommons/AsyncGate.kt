@@ -2,8 +2,7 @@ package io.github.maniramezan.testcommons
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.decrementAndFetch
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.update
 
 /**
  * A one-shot signal that resumes every waiter when opened.
@@ -31,11 +30,11 @@ public class AsyncGate {
     /** Suspends until the gate opens, or throws when the calling coroutine is cancelled. */
     public suspend fun await() {
         if (signal.isCompleted) return
-        waiters.incrementAndFetch()
+        waiters.update { it + 1 }
         try {
             signal.await()
         } finally {
-            waiters.decrementAndFetch()
+            waiters.update { it - 1 }
         }
     }
 

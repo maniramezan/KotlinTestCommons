@@ -14,7 +14,9 @@ kotlin {
     }
     android {
         namespace = "io.github.maniramezan.testcommons.verification"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
         compilerOptions.jvmTarget = JvmTarget.JVM_17
         withHostTest {}

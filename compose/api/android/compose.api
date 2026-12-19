@@ -94,10 +94,14 @@ public final class io/github/maniramezan/testcommons/compose/ThemedComposeRule :
 	public fun waitForIdle ()V
 	public fun waitUntil (JLkotlin/jvm/functions/Function0;)V
 	public fun waitUntil (Ljava/lang/String;JLkotlin/jvm/functions/Function0;)V
-	public fun waitUntilAtLeastOneExists (Landroidx/compose/ui/test/SemanticsMatcher;J)V
-	public fun waitUntilDoesNotExist (Landroidx/compose/ui/test/SemanticsMatcher;J)V
-	public fun waitUntilExactlyOneExists (Landroidx/compose/ui/test/SemanticsMatcher;J)V
-	public fun waitUntilNodeCount (Landroidx/compose/ui/test/SemanticsMatcher;IJ)V
+	public synthetic fun waitUntilAtLeastOneExists (Landroidx/compose/ui/test/SemanticsMatcher;J)V
+	public fun waitUntilAtLeastOneExists (Landroidx/compose/ui/test/SemanticsMatcher;JZ)V
+	public synthetic fun waitUntilDoesNotExist (Landroidx/compose/ui/test/SemanticsMatcher;J)V
+	public fun waitUntilDoesNotExist (Landroidx/compose/ui/test/SemanticsMatcher;JZ)V
+	public synthetic fun waitUntilExactlyOneExists (Landroidx/compose/ui/test/SemanticsMatcher;J)V
+	public fun waitUntilExactlyOneExists (Landroidx/compose/ui/test/SemanticsMatcher;JZ)V
+	public synthetic fun waitUntilNodeCount (Landroidx/compose/ui/test/SemanticsMatcher;IJ)V
+	public fun waitUntilNodeCount (Landroidx/compose/ui/test/SemanticsMatcher;IJZ)V
 }
 
 public final class io/github/maniramezan/testcommons/compose/WaitsKt {

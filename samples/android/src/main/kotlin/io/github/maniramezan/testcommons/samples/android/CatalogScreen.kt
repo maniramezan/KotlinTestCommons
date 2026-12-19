@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,7 @@ internal fun SampleTheme(content: @Composable () -> Unit) {
 
 @Composable
 internal fun CatalogScreen(state: CatalogState, onReload: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
+    val name = rememberTextFieldState()
     var savedName by rememberSaveable { mutableStateOf("") }
     LazyColumn(
         Modifier.fillMaxSize().safeDrawingPadding().testTag(SampleIds.list)
@@ -64,9 +66,8 @@ internal fun CatalogScreen(state: CatalogState, onReload: () -> Unit) {
         }
         item {
             BasicTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
+                state = name,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = TextStyle(fontSize = 18.sp),
                 modifier = Modifier.fillMaxWidth().testTag(SampleIds.name)
                     .semantics { contentDescription = "Your name" }
@@ -74,7 +75,10 @@ internal fun CatalogScreen(state: CatalogState, onReload: () -> Unit) {
             )
         }
         item {
-            SampleButton("Save name", SampleIds.save, enabled = name.isNotBlank()) { savedName = name.trim() }
+            SampleButton("Save name", SampleIds.save, enabled = name.text.isNotBlank()) {
+                savedName =
+                    name.text.toString().trim()
+            }
         }
         item {
             BasicText(

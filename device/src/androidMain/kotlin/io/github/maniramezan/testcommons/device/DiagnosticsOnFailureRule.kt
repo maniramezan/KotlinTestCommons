@@ -22,7 +22,7 @@ import java.io.File
  */
 public class DiagnosticsOnFailureRule(public val directory: File = defaultDirectory()) : TestWatcher() {
     override fun failed(e: Throwable, description: Description) {
-        runCatching {
+        val _ = runCatching {
             val folder = File(directory, description.testClass?.simpleName ?: "UnknownTest").apply { mkdirs() }
             val name = fileStem(description.methodName)
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
