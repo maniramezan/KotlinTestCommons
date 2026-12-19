@@ -15,7 +15,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -91,5 +93,22 @@ class WaitsTest {
             }
             waitUntilDisplayed(hasText("Item")).assertIsDisplayed()
             waitUntilDisplayed(hasTestTag("visible"), useUnmergedTree = true)
+        }
+
+    @Test
+    fun returnedNodeStaysPinnedWhenEarlierMatchesChange() =
+        runComposeUiTest {
+            var showFirst by mutableStateOf(false)
+            setContent {
+                Column {
+                    if (showFirst) BasicText("Item", Modifier.testTag("first"))
+                    BasicText("Item", Modifier.testTag("second"))
+                }
+            }
+            val node = waitUntilDisplayed(hasText("Item"))
+            showFirst = true
+            waitForIdle()
+            node.assertTextEquals("Item")
+            node.assert(hasTestTag("second"))
         }
 }

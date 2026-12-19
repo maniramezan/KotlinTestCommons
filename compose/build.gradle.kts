@@ -62,8 +62,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core"))
             api(libs.compose.ui.test)
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.ui)
+            api(libs.compose.runtime)
+            api(libs.compose.ui)
         }
         named("jvmSharedMain").dependencies {
             api(libs.compose.ui.test.junit4)

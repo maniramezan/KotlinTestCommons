@@ -9,49 +9,70 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The interval between injected drag moves, in milliseconds. */
 private const val MOVE_INTERVAL_MILLIS = 10L
 
-/** The pause at the destination before release, so drop targets register the drag's end. */
-private const val DROP_SETTLE_MILLIS = 200L
-
 /**
- * Performs a real drag: presses at the origin, holds for [holdMillis], moves to the destination
- * over [durationMillis], settles, and releases.
+ * Performs a real drag: presses at the origin, holds for [hold], moves to the destination
+ * over [duration], settles for [settle], and releases.
  *
  * `UiDevice.drag` and `swipe` start moving immediately, which reads as a fling; a hold is what
- * puts reorderable lists and drag-and-drop targets into their drag state.
+ * puts reorderable lists and drag-and-drop targets into their drag state. When an event is
+ * rejected the gesture is cancelled, so the pointer is never left pressed.
  *
  * @param fromX The start x coordinate, in screen pixels.
  * @param fromY The start y coordinate, in screen pixels.
  * @param toX The end x coordinate, in screen pixels.
  * @param toY The end y coordinate, in screen pixels.
- * @param durationMillis The time spent moving.
- * @param holdMillis The time held at the origin before moving.
+ * @param duration The time spent moving.
+ * @param hold The time held at the origin before moving.
+ * @param settle The pause at the destination before release, so drop targets register the drag's end.
  * @param uiAutomation The automation connection that injects events.
  * @return `true` when every event was injected.
+ * @throws IllegalArgumentException when a duration is negative.
  */
 public fun UiDevice.dragWithHold(
     fromX: Int,
     fromY: Int,
     toX: Int,
     toY: Int,
-    durationMillis: Long = 500,
-    holdMillis: Long = 600,
+    duration: Duration = 500.milliseconds,
+    hold: Duration = 600.milliseconds,
+    settle: Duration = 200.milliseconds,
     uiAutomation: UiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation,
 ): Boolean {
-    require(durationMillis >= 0 && holdMillis >= 0) { "durations must be nonnegative" }
+    require(!duration.isNegative() && !hold.isNegative() && !settle.isNegative()) { "durations must be nonnegative" }
     val downTime = SystemClock.uptimeMillis()
     if (!uiAutomation.inject(MotionEvent.ACTION_DOWN, downTime, fromX.toFloat(), fromY.toFloat())) return false
-    if (holdMillis > 0) SystemClock.sleep(holdMillis)
-    for ((x, y) in dragPath(fromX, fromY, toX, toY, moveSteps(durationMillis))) {
-        if (!uiAutomation.inject(MotionEvent.ACTION_MOVE, downTime, x, y)) return false
-        SystemClock.sleep(MOVE_INTERVAL_MILLIS)
+    var lastX = fromX.toFloat()
+    var lastY = fromY.toFloat()
+    val released = try {
+        if (hold > Duration.ZERO) SystemClock.sleep(hold.inWholeMilliseconds)
+        var injected = true
+        for ((x, y) in dragPath(fromX, fromY, toX, toY, moveSteps(duration.inWholeMilliseconds))) {
+            if (!uiAutomation.inject(MotionEvent.ACTION_MOVE, downTime, x, y)) {
+                injected = false
+                break
+            }
+            lastX = x
+            lastY = y
+            SystemClock.sleep(MOVE_INTERVAL_MILLIS)
+        }
+        if (injected) {
+            SystemClock.sleep(settle.inWholeMilliseconds)
+            uiAutomation.inject(MotionEvent.ACTION_UP, downTime, toX.toFloat(), toY.toFloat())
+        } else {
+            false
+        }
+    } finally {
+        waitForIdle()
     }
-    SystemClock.sleep(DROP_SETTLE_MILLIS)
-    val released = uiAutomation.inject(MotionEvent.ACTION_UP, downTime, toX.toFloat(), toY.toFloat())
-    waitForIdle()
+    if (!released) {
+        val _ = uiAutomation.inject(MotionEvent.ACTION_CANCEL, downTime, lastX, lastY)
+    }
     return released
 }
 

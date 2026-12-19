@@ -2,7 +2,12 @@ package io.github.maniramezan.testcommons
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 
 /**
@@ -83,11 +88,28 @@ public class TemporaryDirectory(
     /**
      * Removes the directory and its contents. Removing an already-removed directory is harmless.
      *
+     * Symbolic links inside the directory are deleted as links; their targets are never touched.
+     *
      * @throws IOException when part of the tree cannot be deleted.
      */
     public fun remove() {
-        if (!file.exists()) return
-        if (!file.deleteRecursively()) throw IOException("Could not delete ${file.path}")
+        val root = file.toPath()
+        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return
+        Files.walkFileTree(
+            root,
+            object : SimpleFileVisitor<Path>() {
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    Files.delete(file)
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                    if (exc != null) throw exc
+                    Files.delete(dir)
+                    return FileVisitResult.CONTINUE
+                }
+            },
+        )
     }
 
     /**

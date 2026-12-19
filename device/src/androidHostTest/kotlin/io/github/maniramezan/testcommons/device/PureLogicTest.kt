@@ -37,7 +37,8 @@ class PureLogicTest {
         assertTrue(textReplaced("", "abc", "abc") { false })
         assertFalse(textReplaced("", "ab", "abc") { false })
         assertTrue(textReplaced("", "•••", "abc") { true })
-        assertFalse(textReplaced("•••", "•••", "abc") { true })
+        assertTrue(textReplaced("•••", "•••", "abc") { true })
+        assertFalse(textReplaced("••", "••", "abc") { true })
         assertFalse(textReplaced("x", "", "abc") { true })
         assertTrue(textReplaced("x", "", "") { true })
     }

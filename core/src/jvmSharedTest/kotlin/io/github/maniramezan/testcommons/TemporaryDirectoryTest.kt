@@ -73,4 +73,23 @@ class TemporaryDirectoryTest {
             parent.remove()
         }
     }
+
+    @Test
+    fun removalDeletesSymlinksWithoutFollowingThem() {
+        val outside = TemporaryDirectory()
+        val directory = TemporaryDirectory()
+        try {
+            val survivor = outside.write("keep", "keep.txt")
+            java.nio.file.Files.createSymbolicLink(
+                File(directory.file, "link").toPath(),
+                outside.file.toPath(),
+            )
+            directory.remove()
+            assertFalse(directory.file.exists())
+            assertTrue(survivor.exists())
+        } finally {
+            directory.remove()
+            outside.remove()
+        }
+    }
 }

@@ -47,14 +47,16 @@ public fun waitForView(
 
         override fun perform(uiController: UiController, view: View) {
             val deadline = SystemClock.uptimeMillis() + timeoutMillis
-            do {
+            val isShown = isDisplayed()
+            while (true) {
                 uiController.loopMainThreadUntilIdle()
                 val found = TreeIterables.breadthFirstViewTraversal(view).any {
-                    matcher.matches(it) && isDisplayed().matches(it)
+                    matcher.matches(it) && isShown.matches(it)
                 }
                 if (found == displayed) return
+                if (SystemClock.uptimeMillis() >= deadline) break
                 uiController.loopMainThreadForAtLeast(POLL_INTERVAL_MILLIS)
-            } while (SystemClock.uptimeMillis() < deadline)
+            }
             throw PerformException.Builder()
                 .withActionDescription(description)
                 .withViewDescription(HumanReadables.describe(view))
