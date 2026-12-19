@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -32,10 +29,10 @@ class TextInputTest {
     fun choosesTheFieldAmongNodesSharingItsTag() =
         runComposeUiTest {
             setContent {
-                var query by remember { mutableStateOf("") }
+                val query = rememberTextFieldState()
                 Row {
                     Image(dot, contentDescription = "Search", modifier = Modifier.testTag("query"))
-                    BasicTextField(query, { query = it }, Modifier.testTag("query"))
+                    BasicTextField(query, Modifier.testTag("query"))
                 }
             }
             onTextInputNode(hasTestTag("query")).performTextInput("milk")
@@ -46,8 +43,8 @@ class TextInputTest {
     fun aSingleNodeIsReturnedAsIs() =
         runComposeUiTest {
             setContent {
-                var name by remember { mutableStateOf("") }
-                BasicTextField(name, { name = it }, Modifier.testTag("name"))
+                val name = rememberTextFieldState()
+                BasicTextField(name, Modifier.testTag("name"))
             }
             onTextInputNode(hasTestTag("name"), useUnmergedTree = true).performTextInput("Ada")
             onTextInputNode(hasTestTag("name")).assertTextEquals("Ada")
@@ -57,11 +54,11 @@ class TextInputTest {
     fun anyOtherMultipleMatchStaysAmbiguous() =
         runComposeUiTest {
             setContent {
-                var first by remember { mutableStateOf("") }
-                var second by remember { mutableStateOf("") }
+                val first = rememberTextFieldState()
+                val second = rememberTextFieldState()
                 Column {
-                    BasicTextField(first, { first = it }, Modifier.testTag("pair"))
-                    BasicTextField(second, { second = it }, Modifier.testTag("pair"))
+                    BasicTextField(first, Modifier.testTag("pair"))
+                    BasicTextField(second, Modifier.testTag("pair"))
                     Box(Modifier.size(8.dp).testTag("box"))
                     Box(Modifier.size(8.dp).testTag("box"))
                 }
