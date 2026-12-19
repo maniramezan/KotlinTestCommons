@@ -58,7 +58,6 @@ kotlin {
     compilerOptions {
         allWarningsAsErrors.set(true)
         optIn.add("kotlin.concurrent.atomics.ExperimentalAtomicApi")
-        optIn.add("kotlin.time.ExperimentalTime")
     }
 
     sourceSets {

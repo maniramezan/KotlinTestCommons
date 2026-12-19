@@ -1,6 +1,8 @@
 package io.github.maniramezan.testcommons
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.fetchAndIncrement
@@ -8,6 +10,7 @@ import kotlin.concurrent.atomics.update
 import kotlin.time.Clock
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -101,12 +104,14 @@ public class ManualClock(public val start: Instant = Instant.fromEpochMillisecon
     /**
      * Moves manual time to [elapsed] and resumes sleepers due at or before it.
      *
-     * A target earlier than the current time leaves time unchanged.
-     *
      * @param elapsed The target time since [start].
+     * @throws IllegalArgumentException when [elapsed] is earlier than the current time.
      */
     public fun advanceTo(elapsed: Duration) {
-        advance { maxOf(it, elapsed) }
+        advance {
+            require(elapsed >= it) { "ManualClock cannot move backward" }
+            elapsed
+        }
     }
 
     /**
@@ -118,7 +123,9 @@ public class ManualClock(public val start: Instant = Instant.fromEpochMillisecon
      */
     public suspend fun waitForSleepers(count: Int, timeout: Duration = 2.seconds) {
         require(count >= 0) { "count must be nonnegative" }
-        waitUntil(timeout, observe = { sleeperCount }) { it >= count }
+        withContext(Dispatchers.Default) {
+            waitUntil(timeout, pollInterval = 1.milliseconds, observe = { sleeperCount }) { it >= count }
+        }
     }
 
     private fun advance(update: (Duration) -> Duration) {

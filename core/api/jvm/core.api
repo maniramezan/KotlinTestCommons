@@ -21,11 +21,11 @@ public final class io/github/maniramezan/testcommons/AutomationId$Companion {
 
 public final class io/github/maniramezan/testcommons/CallRecorder {
 	public fun <init> ()V
-	public final fun getCount ()I
-	public final fun lastValue ()Ljava/lang/Object;
+	public final fun getCallCount ()I
+	public final fun getLastValue ()Ljava/lang/Object;
+	public final fun getValues ()Ljava/util/List;
 	public final fun record (Ljava/lang/Object;)V
 	public final fun reset ()V
-	public final fun values ()Ljava/util/List;
 	public final fun waitForCalls-8Mi8wO0 (IJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun waitForCalls-8Mi8wO0$default (Lio/github/maniramezan/testcommons/CallRecorder;IJLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
@@ -149,14 +149,10 @@ public final class io/github/maniramezan/testcommons/ReadingOrder {
 	public static final field INSTANCE Lio/github/maniramezan/testcommons/ReadingOrder;
 	public final fun firstAdjacentPair (Ljava/util/Map;Lkotlin/jvm/functions/Function1;F)Lkotlin/Pair;
 	public static synthetic fun firstAdjacentPair$default (Lio/github/maniramezan/testcommons/ReadingOrder;Ljava/util/Map;Lkotlin/jvm/functions/Function1;FILjava/lang/Object;)Lkotlin/Pair;
-	public final fun follows (Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/ReadingDirection;F)Z
-	public static synthetic fun follows$default (Lio/github/maniramezan/testcommons/ReadingOrder;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/ReadingDirection;FILjava/lang/Object;)Z
+	public final fun isReadAfter (Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/ReadingDirection;F)Z
+	public static synthetic fun isReadAfter$default (Lio/github/maniramezan/testcommons/ReadingOrder;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/ReadingDirection;FILjava/lang/Object;)Z
 	public final fun sharesRow (Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;F)Z
 	public static synthetic fun sharesRow$default (Lio/github/maniramezan/testcommons/ReadingOrder;Lio/github/maniramezan/testcommons/Frame;Lio/github/maniramezan/testcommons/Frame;FILjava/lang/Object;)Z
-}
-
-public final class io/github/maniramezan/testcommons/RoundTripKt {
-	public static final fun roundTrip (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
 public final class io/github/maniramezan/testcommons/ScriptedResponder {

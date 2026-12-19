@@ -13,6 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -29,7 +30,7 @@ class ManualClockTest {
         assertEquals(2.seconds, clock.markNow() - mark)
         assertEquals(clock.markNow(), mark + 2.seconds)
         assertNotEquals(clock.markNow(), mark)
-        clock.advanceTo(1.seconds)
+        assertFailsWith<IllegalArgumentException> { clock.advanceTo(1.seconds) }
         assertEquals(2.seconds, clock.elapsed)
         assertFailsWith<IllegalArgumentException> { clock.advanceBy(-1.seconds) }
         assertFailsWith<IllegalArgumentException> { mark - ManualClock().markNow() }
@@ -89,5 +90,23 @@ class ManualClockTest {
                 sleeper.await()
             }
             assertFailsWith<IllegalArgumentException> { clock.waitForSleepers(-1) }
+        }
+
+    @Test
+    fun waitForSleepersIsRealTimeInsideRunTest() =
+        runTest {
+            val clock = ManualClock()
+            val sleeper = async(Dispatchers.Default) { clock.sleep(1.seconds) }
+            clock.waitForSleepers(1)
+            clock.advanceBy(1.seconds)
+            sleeper.await()
+        }
+
+    @Test
+    fun waitForSleepersTimesOutWithTheLastCount() =
+        runTest {
+            val clock = ManualClock()
+            val timeout = assertFailsWith<ObservationTimeout> { clock.waitForSleepers(1, timeout = 20.milliseconds) }
+            assertEquals(0, timeout.lastObservation)
         }
 }

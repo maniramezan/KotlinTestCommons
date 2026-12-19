@@ -41,7 +41,6 @@ public class AutomationId(public val namespace: String) {
     }
 
     public companion object {
-        private val SEGMENT = Regex("^[a-z][a-z0-9_]*$")
         private const val HEX = "0123456789ABCDEF"
 
         /**
@@ -50,7 +49,10 @@ public class AutomationId(public val namespace: String) {
          * @param value The candidate segment.
          * @return `true` when it starts with a letter and contains only `a-z`, `0-9`, and `_`.
          */
-        public fun isSegment(value: String): Boolean = SEGMENT.matches(value)
+        public fun isSegment(value: String): Boolean {
+            if (value.isEmpty() || value[0] !in 'a'..'z') return false
+            return value.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }
+        }
 
         /**
          * Percent-encodes [key] as UTF-8, leaving `A-Z a-z 0-9 - . _ ~` unchanged.

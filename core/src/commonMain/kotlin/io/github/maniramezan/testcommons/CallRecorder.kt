@@ -1,5 +1,7 @@
 package io.github.maniramezan.testcommons
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.update
 import kotlin.time.Duration
@@ -22,7 +24,17 @@ public class CallRecorder<T> {
     private val recorded = AtomicReference<List<T>>(emptyList())
 
     /** The number of recorded calls. */
-    public val count: Int get() = recorded.load().size
+    public val callCount: Int get() = recorded.load().size
+
+    /**
+     * A snapshot of every recorded value in arrival order, empty before the first call.
+     *
+     * Later calls to [record] do not change a previously returned list.
+     */
+    public val values: List<T> get() = recorded.load()
+
+    /** The most recently recorded value, or `null` when nothing has been recorded. */
+    public val lastValue: T? get() = recorded.load().lastOrNull()
 
     /**
      * Appends [value] to the call history.
@@ -33,22 +45,6 @@ public class CallRecorder<T> {
         recorded.update { it + value }
     }
 
-    /**
-     * Returns a snapshot of every recorded value in arrival order.
-     *
-     * Later calls to [record] do not change a previously returned list.
-     *
-     * @return The call history, or an empty list before the first call.
-     */
-    public fun values(): List<T> = recorded.load()
-
-    /**
-     * Returns the most recently recorded value.
-     *
-     * @return The last value, or `null` when nothing has been recorded.
-     */
-    public fun lastValue(): T? = recorded.load().lastOrNull()
-
     /** Clears the history; pending [waitForCalls] calls observe the new history. */
     public fun reset() {
         recorded.store(emptyList())
@@ -57,6 +53,8 @@ public class CallRecorder<T> {
     /**
      * Waits in real time until at least [count] calls have been recorded.
      *
+     * The wait runs on `Dispatchers.Default`, so it is real time even inside `runTest`.
+     *
      * @param count The nonnegative minimum call count.
      * @param timeout The total monotonic wait budget.
      * @return A snapshot containing at least [count] calls.
@@ -64,6 +62,8 @@ public class CallRecorder<T> {
      */
     public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<T> {
         require(count >= 0) { "count must be nonnegative" }
-        return waitUntil(timeout, pollInterval = 1.milliseconds, observe = ::values) { it.size >= count }
+        return withContext(Dispatchers.Default) {
+            waitUntil(timeout, pollInterval = 1.milliseconds, observe = { values }) { it.size >= count }
+        }
     }
 }

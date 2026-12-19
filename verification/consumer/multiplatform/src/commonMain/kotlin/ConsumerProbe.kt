@@ -6,7 +6,7 @@ import io.github.maniramezan.testcommons.compose.hasTestTagStartingWith
 internal fun recordedValues(): List<String> {
     val recorder = CallRecorder<String>()
     recorder.record("resolved")
-    return recorder.values()
+    return recorder.values
 }
 
 internal fun matcherDescription(): String = hasTestTagStartingWith("release.").description

@@ -31,15 +31,15 @@ public object ReadingOrder {
     /**
      * Returns whether [second] is read after [first] on the same row.
      *
-     * @param second The frame expected later.
      * @param first The frame expected earlier.
+     * @param second The frame expected later.
      * @param direction The row's reading direction.
      * @param rowTolerance The exclusive tolerance for sharing a row.
      * @return `true` when both frames share a row and [second] comes later in [direction].
      */
-    public fun follows(
-        second: Frame,
+    public fun isReadAfter(
         first: Frame,
+        second: Frame,
         direction: ReadingDirection,
         rowTolerance: Float = DEFAULT_ROW_TOLERANCE,
     ): Boolean {
@@ -55,7 +55,7 @@ public object ReadingOrder {
      *
      * Keys whose successor is missing, does not advance the key, or starts a new row are
      * skipped. Use it to find two adjacent items, such as consecutive days in a calendar
-     * row, before checking their order with [follows].
+     * row, before checking their order with [isReadAfter].
      *
      * @param frames Frames by key, such as item index or date.
      * @param successor Returns the key that should follow a given key.
