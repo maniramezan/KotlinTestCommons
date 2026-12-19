@@ -1,5 +1,7 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -7,7 +9,6 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -176,9 +177,16 @@ internal fun awaitAnyTag(
     useUnmergedTree: Boolean,
 ): String {
     require(tags.isNotEmpty()) { "Pass at least one tag" }
+    val candidates = tags.toSet()
+    val anyTag = SemanticsMatcher("TestTag is any of $tags") {
+        it.config.getOrNull(SemanticsProperties.TestTag) in candidates
+    }
     var found: String? = null
     waitUntil("any of $tags is displayed", waitMillis(timeout)) {
-        found = tags.firstOrNull { tag -> provider.firstDisplayed(hasTestTag(tag), useUnmergedTree) != null }
+        val shown = provider.fetchAll(anyTag, useUnmergedTree)
+            .filter { it.isVisibleOnScreen() }
+            .mapNotNullTo(HashSet()) { it.config.getOrNull(SemanticsProperties.TestTag) }
+        found = tags.firstOrNull { it in shown }
         found != null
     }
     return checkNotNull(found)
@@ -193,10 +201,6 @@ private fun SemanticsNodeInteractionsProvider.firstDisplayed(
     matcher: SemanticsMatcher,
     useUnmergedTree: Boolean,
 ): SemanticsNodeInteraction? {
-    val nodes = onAllNodes(matcher, useUnmergedTree)
-    val ids = nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
-    return ids.firstNotNullOfOrNull { id ->
-        val pinned = onNode(SemanticsMatcher("node id=$id") { it.id == id }, useUnmergedTree)
-        if (pinned.isDisplayed()) pinned else null
-    }
+    val node = fetchAll(matcher, useUnmergedTree).firstOrNull { it.isVisibleOnScreen() } ?: return null
+    return onPinnedNode(node.id, useUnmergedTree)
 }

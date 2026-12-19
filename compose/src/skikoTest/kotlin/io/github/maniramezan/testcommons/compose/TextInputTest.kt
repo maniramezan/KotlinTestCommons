@@ -92,4 +92,17 @@ class TextInputTest {
             val failure = assertFailsWith<AssertionError> { onNodeWithTag("digits").replaceTextVerified("12a") }
             assertEquals("Expected the field to contain '12a' but it contains '12'", failure.message)
         }
+
+    @Test
+    fun choosingTheFieldFetchesOnce() =
+        runComposeUiTest {
+            setContent {
+                Row {
+                    Image(dot, contentDescription = "Search", modifier = Modifier.testTag("query"))
+                    BasicTextField(rememberTextFieldState(), Modifier.testTag("query"))
+                }
+            }
+            val provider = FetchCountingProvider(this)
+            assertEquals(1, provider.count { provider.onTextInputNode(hasTestTag("query")) })
+        }
 }

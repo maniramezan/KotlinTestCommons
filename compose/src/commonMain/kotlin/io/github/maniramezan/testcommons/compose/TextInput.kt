@@ -1,5 +1,6 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -24,12 +25,9 @@ public fun SemanticsNodeInteractionsProvider.onTextInputNode(
     matcher: SemanticsMatcher,
     useUnmergedTree: Boolean = false,
 ): SemanticsNodeInteraction {
-    val inputs = matcher and hasSetTextAction()
-
-    fun count(of: SemanticsMatcher) = onAllNodes(of, useUnmergedTree).fetchSemanticsNodes().size
-
-    val oneInput = count(matcher) > 1 && count(inputs) == 1
-    return onNode(if (oneInput) inputs else matcher, useUnmergedTree)
+    val nodes = onAllNodes(matcher, useUnmergedTree).fetchSemanticsNodes()
+    val oneInput = nodes.size > 1 && nodes.count { SemanticsActions.SetText in it.config } == 1
+    return onNode(if (oneInput) matcher and hasSetTextAction() else matcher, useUnmergedTree)
 }
 
 /**

@@ -61,4 +61,17 @@ class ScrollingTest {
             assertFailsWith<IllegalStateException> { scrollContainer(ScrollAxis.HORIZONTAL) }
             assertFailsWith<IllegalStateException> { scrollByViewport() }
         }
+
+    @Test
+    fun scrollingByViewportFindsAndScrollsWithTwoFetches() =
+        runComposeUiTest {
+            setContent {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(100) { BasicText("Row $it", Modifier.height(50.dp)) }
+                }
+            }
+            val provider = FetchCountingProvider(this)
+            assertEquals(2, provider.count { provider.scrollByViewport() })
+            waitUntilNotDisplayed(hasText("Row 0"))
+        }
 }

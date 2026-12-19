@@ -1,13 +1,13 @@
 package io.github.maniramezan.testcommons.compose
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 
@@ -24,27 +24,20 @@ import androidx.compose.ui.test.performSemanticsAction
  */
 public fun SemanticsNodeInteractionsProvider.scrollContainer(
     axis: ScrollAxis = ScrollAxis.VERTICAL,
-): SemanticsNodeInteraction {
-    val range = when (axis) {
-        ScrollAxis.VERTICAL -> SemanticsProperties.VerticalScrollAxisRange
-        ScrollAxis.HORIZONTAL -> SemanticsProperties.HorizontalScrollAxisRange
-    }
-    val target = onAllNodes(SemanticsMatcher.keyIsDefined(range), useUnmergedTree = true)
-        .fetchSemanticsNodes()
-        .filter { SemanticsActions.ScrollBy in it.config }
-        .maxByOrNull { it.boundsInRoot.width * it.boundsInRoot.height }
-        ?: error("No scrollable node on the current screen for the $axis axis")
-    return onNode(SemanticsMatcher("scroll container id=${target.id}") { it.id == target.id }, useUnmergedTree = true)
-}
+): SemanticsNodeInteraction = onPinnedNode(
+    largestScrollContainer(axis).id,
+    useUnmergedTree = true,
+    label = "scroll container",
+)
 
 /**
- * Scrolls the largest container on [axis] by [fraction] of the root's size on that axis.
+ * Scrolls the largest container on [axis] by [fraction] of its root's size on that axis.
  *
  * @param axis The axis to scroll along.
  * @param forward Whether to scroll toward the end: down, or right in left-to-right layouts.
  * @param fraction The share of the viewport to scroll, from 0 (exclusive) to 1.
  * @throws IllegalArgumentException when [fraction] is outside (0, 1].
- * @throws IllegalStateException when the root has no size on [axis], or no container scrolls on it.
+ * @throws IllegalStateException when no container scrolls on [axis], or its root has no size on it.
  */
 public fun SemanticsNodeInteractionsProvider.scrollByViewport(
     axis: ScrollAxis = ScrollAxis.VERTICAL,
@@ -52,19 +45,21 @@ public fun SemanticsNodeInteractionsProvider.scrollByViewport(
     fraction: Float = 0.8f,
 ) {
     require(fraction > 0f && fraction <= 1f) { "fraction must be in (0, 1]" }
-    val viewport = onRoot().fetchSemanticsNode().boundsInRoot
+    val container = largestScrollContainer(axis)
+    val root = generateSequence(container.layoutInfo) { it.parentInfo }.last()
     val extent = when (axis) {
-        ScrollAxis.VERTICAL -> viewport.height
-        ScrollAxis.HORIZONTAL -> viewport.width
+        ScrollAxis.VERTICAL -> root.height
+        ScrollAxis.HORIZONTAL -> root.width
     }
-    check(extent > 0f) { "The root has no size to scroll by" }
+    check(extent > 0) { "The root has no size to scroll by" }
     val delta = extent * fraction * if (forward) 1f else -1f
-    scrollContainer(axis).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
-        val _ = when (axis) {
-            ScrollAxis.VERTICAL -> scrollBy(0f, delta)
-            ScrollAxis.HORIZONTAL -> scrollBy(delta, 0f)
+    onPinnedNode(container.id, useUnmergedTree = true, label = "scroll container")
+        .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+            val _ = when (axis) {
+                ScrollAxis.VERTICAL -> scrollBy(0f, delta)
+                ScrollAxis.HORIZONTAL -> scrollBy(delta, 0f)
+            }
         }
-    }
 }
 
 /**
@@ -89,12 +84,24 @@ public fun SemanticsNodeInteractionsProvider.scrollToNode(
         val holder = onAllNodes(hasScrollToNodeAction() and hasAnyDescendant(target), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .minByOrNull { it.boundsInRoot.width * it.boundsInRoot.height }
-        if (holder == null) {
-            scrollContainer(ScrollAxis.VERTICAL)
-        } else {
-            onNode(SemanticsMatcher("scroll container id=${holder.id}") { it.id == holder.id }, useUnmergedTree = true)
-        }
+        onPinnedNode(
+            holder?.id ?: largestScrollContainer(ScrollAxis.VERTICAL).id,
+            useUnmergedTree = true,
+            label = "scroll container",
+        )
     }
     scroller.performScrollToNode(target)
     return onNode(target, useUnmergedTree)
+}
+
+private fun SemanticsNodeInteractionsProvider.largestScrollContainer(axis: ScrollAxis): SemanticsNode {
+    val range = when (axis) {
+        ScrollAxis.VERTICAL -> SemanticsProperties.VerticalScrollAxisRange
+        ScrollAxis.HORIZONTAL -> SemanticsProperties.HorizontalScrollAxisRange
+    }
+    return onAllNodes(SemanticsMatcher.keyIsDefined(range), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .filter { SemanticsActions.ScrollBy in it.config }
+        .maxByOrNull { it.boundsInRoot.width * it.boundsInRoot.height }
+        ?: error("No scrollable node on the current screen for the $axis axis")
 }

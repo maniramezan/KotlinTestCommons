@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class WaitsTest {
     @Test
@@ -158,5 +159,32 @@ class WaitsTest {
             waitForIdle()
             node.assertTextEquals("Item")
             node.assert(hasTestTag("second"))
+        }
+
+    @Test
+    fun eachPollFetchesTheTreeOnce() =
+        runComposeUiTest {
+            setContent {
+                Column {
+                    repeat(5) { BasicText("Item", Modifier.offset(x = 10_000.dp).testTag("offscreen")) }
+                    BasicText("Item", Modifier.testTag("visible"))
+                }
+            }
+            val provider = FetchCountingProvider(this)
+            fun onePoll(wait: (WaitUntil) -> Unit) = provider.count {
+                try {
+                    wait(SinglePoll().waitUntil)
+                } catch (_: SinglePoll.PollFailed) {
+                }
+            }
+            assertEquals(1, onePoll { awaitDisplayed(provider, it, hasTestTag("offscreen"), 5.seconds, false) })
+            assertEquals(1, onePoll { awaitDisplayed(provider, it, hasText("Item"), 5.seconds, false) })
+            assertEquals(1, onePoll { awaitNotDisplayed(provider, it, hasText("Item"), 5.seconds, false) })
+            assertEquals(
+                1,
+                onePoll {
+                    awaitAnyTag(provider, it, listOf("offscreen", "missing", "visible"), 5.seconds, false)
+                },
+            )
         }
 }
