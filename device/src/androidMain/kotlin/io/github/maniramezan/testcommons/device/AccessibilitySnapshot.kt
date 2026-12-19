@@ -38,7 +38,7 @@ public object AccessibilitySnapshot {
     ): List<AccessibilityElement> {
         enableInteractiveWindows(uiAutomation)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            runCatching { uiAutomation.clearCache() }
+            val _ = runCatching { uiAutomation.clearCache() }
         }
         val windows = runCatching { uiAutomation.windows }.getOrNull().orEmpty()
         val roots = windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(uiAutomation.rootInActiveWindow) }
@@ -51,9 +51,13 @@ public object AccessibilitySnapshot {
             }
         } finally {
             @Suppress("DEPRECATION")
-            for (root in roots) runCatching { root.recycle() }
+            for (root in roots) {
+                val _ = runCatching { root.recycle() }
+            }
             @Suppress("DEPRECATION")
-            for (window in windows) runCatching { window.recycle() }
+            for (window in windows) {
+                val _ = runCatching { window.recycle() }
+            }
         }
         return if (packageName.isNullOrBlank()) elements else elements.filter { it.packageName == packageName }
     }
@@ -73,7 +77,7 @@ internal fun rootBelongsTo(rootPackage: String?, packageName: String?): Boolean 
  * This changes the automation connection's service info for the rest of the test process.
  */
 internal fun enableInteractiveWindows(uiAutomation: UiAutomation) {
-    runCatching {
+    val _ = runCatching {
         val info = uiAutomation.serviceInfo ?: return
         if (info.flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS == 0) {
             info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -151,6 +155,6 @@ private class AccessibilityNodeSource(private val node: AccessibilityNodeInfo) :
 
     @Suppress("DEPRECATION")
     override fun release() {
-        runCatching { node.recycle() }
+        val _ = runCatching { node.recycle() }
     }
 }

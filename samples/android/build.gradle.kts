@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "io.github.maniramezan.testcommons.samples.android"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.maniramezan.testcommons.samples.android"

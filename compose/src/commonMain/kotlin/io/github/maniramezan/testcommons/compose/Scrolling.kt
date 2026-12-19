@@ -54,7 +54,7 @@ public fun SemanticsNodeInteractionsProvider.scrollByViewport(
     check(extent > 0f) { "The root has no size to scroll by" }
     val delta = extent * fraction * if (forward) 1f else -1f
     scrollContainer(vertical).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
-        if (vertical) scrollBy(0f, delta) else scrollBy(delta, 0f)
+        val _ = if (vertical) scrollBy(0f, delta) else scrollBy(delta, 0f)
     }
 }
 

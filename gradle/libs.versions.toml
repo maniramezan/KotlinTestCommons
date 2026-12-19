@@ -6,7 +6,7 @@ coroutines = "1.11.0"
 compose = "1.13.0"
 androidxActivity = "1.13.0"
 # The androidx.compose release that Compose Multiplatform `compose` resolves to on Android.
-androidxCompose = "1.12.1"
+androidxCompose = "1.13.0"
 androidxTest = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 espresso = "3.7.0"

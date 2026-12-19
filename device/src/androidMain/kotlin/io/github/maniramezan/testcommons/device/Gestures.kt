@@ -95,7 +95,9 @@ public fun UiDevice.isKeyboardVisible(
         return hasInputMethodWindow(windows.map { it.type })
     } finally {
         @Suppress("DEPRECATION")
-        for (window in windows) runCatching { window.recycle() }
+        for (window in windows) {
+            val _ = runCatching { window.recycle() }
+        }
     }
 }
 

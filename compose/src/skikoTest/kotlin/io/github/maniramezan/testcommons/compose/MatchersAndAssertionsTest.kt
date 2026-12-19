@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +47,17 @@ class MatchersAndAssertionsTest {
     fun replaceTextVerifiedChecksTheResultingText() =
         runComposeUiTest {
             setContent {
-                var plain by remember { mutableStateOf("") }
-                var digits by remember { mutableStateOf("") }
+                val plain = rememberTextFieldState()
+                val digits = rememberTextFieldState()
                 Column {
-                    BasicTextField(plain, { plain = it }, Modifier.testTag("plain"))
-                    BasicTextField(digits, { input ->
-                        digits = input.filter(Char::isDigit)
-                    }, Modifier.testTag("digits"))
+                    BasicTextField(plain, Modifier.testTag("plain"))
+                    BasicTextField(
+                        digits,
+                        Modifier.testTag("digits"),
+                        inputTransformation = InputTransformation {
+                            replace(0, length, asCharSequence().filter(Char::isDigit))
+                        },
+                    )
                 }
             }
             onNodeWithTag("plain").replaceTextVerified("hello")
