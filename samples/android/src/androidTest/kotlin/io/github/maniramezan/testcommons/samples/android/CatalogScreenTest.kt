@@ -17,7 +17,7 @@ import io.github.maniramezan.testcommons.compose.replaceTextVerified
 import io.github.maniramezan.testcommons.compose.scrollToNode
 import io.github.maniramezan.testcommons.compose.waitForTag
 import io.github.maniramezan.testcommons.compose.waitForText
-import io.github.maniramezan.testcommons.compose.waitUntilGone
+import io.github.maniramezan.testcommons.compose.waitUntilNotDisplayed
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +38,7 @@ class CatalogScreenTest {
         composeRule.scrollToNode(hasTestTag(SampleIds.greeting))
         composeRule.waitForText("Hello, Ada!").assertIsDisplayed()
         composeRule.scrollToNode(hasTestTag(SampleIds.lesson(40))).assertIsDisplayed()
-        composeRule.waitUntilGone(hasTestTag(SampleIds.loading))
+        composeRule.waitUntilNotDisplayed(hasTestTag(SampleIds.loading))
     }
 
     @Test

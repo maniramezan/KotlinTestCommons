@@ -12,52 +12,58 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 
 /**
- * Returns the largest scrollable node on the given axis.
+ * Returns the largest scrollable node on [axis].
  *
  * Choosing by axis keeps a nested horizontal carousel from absorbing a vertical scroll, and
  * choosing by area picks the screen's main list. Scrolling through the returned node uses
  * semantics actions, which work even when a lazy list reports zero-size bounds.
  *
- * @param vertical Whether to look for a vertical (`true`) or horizontal scroll container.
- * @return The container.
- * @throws IllegalStateException when the screen has no scrollable node on that axis.
+ * @param axis The axis the container scrolls along.
+ * @return The container, pinned to the node found.
+ * @throws IllegalStateException when the screen has no scrollable node on [axis].
  */
-public fun SemanticsNodeInteractionsProvider.scrollContainer(vertical: Boolean = true): SemanticsNodeInteraction {
-    val axis = if (vertical) {
-        SemanticsProperties.VerticalScrollAxisRange
-    } else {
-        SemanticsProperties.HorizontalScrollAxisRange
+public fun SemanticsNodeInteractionsProvider.scrollContainer(
+    axis: ScrollAxis = ScrollAxis.VERTICAL,
+): SemanticsNodeInteraction {
+    val range = when (axis) {
+        ScrollAxis.VERTICAL -> SemanticsProperties.VerticalScrollAxisRange
+        ScrollAxis.HORIZONTAL -> SemanticsProperties.HorizontalScrollAxisRange
     }
-    val target = onAllNodes(SemanticsMatcher.keyIsDefined(axis), useUnmergedTree = true)
+    val target = onAllNodes(SemanticsMatcher.keyIsDefined(range), useUnmergedTree = true)
         .fetchSemanticsNodes()
         .filter { SemanticsActions.ScrollBy in it.config }
         .maxByOrNull { it.boundsInRoot.width * it.boundsInRoot.height }
-        ?: error("No scrollable node on the current screen for the ${if (vertical) "vertical" else "horizontal"} axis")
+        ?: error("No scrollable node on the current screen for the $axis axis")
     return onNode(SemanticsMatcher("scroll container id=${target.id}") { it.id == target.id }, useUnmergedTree = true)
 }
 
 /**
- * Scrolls the main container by [fraction] of the root's size on the given axis.
+ * Scrolls the largest container on [axis] by [fraction] of the root's size on that axis.
  *
- * @param vertical Whether to scroll vertically.
- * @param forward Whether to scroll toward the end (down or right in left-to-right layouts).
+ * @param axis The axis to scroll along.
+ * @param forward Whether to scroll toward the end: down, or right in left-to-right layouts.
  * @param fraction The share of the viewport to scroll, from 0 (exclusive) to 1.
  * @throws IllegalArgumentException when [fraction] is outside (0, 1].
- * @throws IllegalStateException when the root has no size on that axis, or the screen has no
- *   scrollable node on it.
+ * @throws IllegalStateException when the root has no size on [axis], or no container scrolls on it.
  */
 public fun SemanticsNodeInteractionsProvider.scrollByViewport(
-    vertical: Boolean = true,
+    axis: ScrollAxis = ScrollAxis.VERTICAL,
     forward: Boolean = true,
     fraction: Float = 0.8f,
 ) {
     require(fraction > 0f && fraction <= 1f) { "fraction must be in (0, 1]" }
     val viewport = onRoot().fetchSemanticsNode().boundsInRoot
-    val extent = if (vertical) viewport.height else viewport.width
+    val extent = when (axis) {
+        ScrollAxis.VERTICAL -> viewport.height
+        ScrollAxis.HORIZONTAL -> viewport.width
+    }
     check(extent > 0f) { "The root has no size to scroll by" }
     val delta = extent * fraction * if (forward) 1f else -1f
-    scrollContainer(vertical).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
-        val _ = if (vertical) scrollBy(0f, delta) else scrollBy(delta, 0f)
+    scrollContainer(axis).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+        val _ = when (axis) {
+            ScrollAxis.VERTICAL -> scrollBy(0f, delta)
+            ScrollAxis.HORIZONTAL -> scrollBy(delta, 0f)
+        }
     }
 }
 
@@ -72,9 +78,7 @@ public fun SemanticsNodeInteractionsProvider.scrollByViewport(
  * @param container The container to scroll, or `null` to choose one.
  * @param useUnmergedTree Whether to search the unmerged semantics tree for the target.
  * @return The revealed node.
- * @throws IllegalStateException when [container] is `null`, no scrollable node holds the target, and
- *   the screen has no vertical scrollable node.
- * @throws AssertionError when the container cannot scroll a node matching [target] into view.
+ * @throws IllegalStateException when no container is given and the screen has no vertical scroll container.
  */
 public fun SemanticsNodeInteractionsProvider.scrollToNode(
     target: SemanticsMatcher,
@@ -86,7 +90,7 @@ public fun SemanticsNodeInteractionsProvider.scrollToNode(
             .fetchSemanticsNodes()
             .minByOrNull { it.boundsInRoot.width * it.boundsInRoot.height }
         if (holder == null) {
-            scrollContainer(vertical = true)
+            scrollContainer(ScrollAxis.VERTICAL)
         } else {
             onNode(SemanticsMatcher("scroll container id=${holder.id}") { it.id == holder.id }, useUnmergedTree = true)
         }

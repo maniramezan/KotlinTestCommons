@@ -1,5 +1,6 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -41,7 +43,7 @@ class WaitsTest {
                 Column {
                     if (loaded) {
                         BasicText("Ready", Modifier.testTag("ready"))
-                        Box(Modifier.size(24.dp).semantics { contentDescription = "Close" })
+                        Box(Modifier.size(24.dp).semantics { contentDescription = "Close dialog" })
                     } else {
                         BasicText("Loading")
                     }
@@ -51,11 +53,28 @@ class WaitsTest {
             waitForTag("ready").assertIsDisplayed()
             waitForTag("ready", useUnmergedTree = true).assertIsDisplayed()
             waitForText("Rea", substring = true)
+            waitForText("READY", ignoreCase = true).assertTextEquals("Ready")
             waitForText("Ready", useUnmergedTree = true).assertIsDisplayed()
-            waitForContentDescription("Close")
-            waitForContentDescription("Close", useUnmergedTree = true).assertIsDisplayed()
+            waitForContentDescription("Close dialog")
+            waitForContentDescription("close", substring = true, ignoreCase = true).assertIsDisplayed()
+            waitForContentDescription("Close dialog", useUnmergedTree = true).assertIsDisplayed()
             assertEquals("ready", waitForAnyTag("missing", "ready"))
-            waitUntilGone(hasText("Loading"))
+            waitUntilNotDisplayed(hasText("Loading"))
+        }
+
+    @Test
+    fun waitsUntilADisplayedNodeIsNoLongerDisplayed() =
+        runComposeUiTest {
+            var loading by mutableStateOf(true)
+            setContent {
+                if (loading) BasicText("Loading")
+            }
+            onNodeWithText("Loading").assertIsDisplayed()
+            assertFailsWith<ComposeTimeoutException> {
+                waitUntilNotDisplayed(hasText("Loading"), timeout = 100.milliseconds)
+            }
+            loading = false
+            waitUntilNotDisplayed(hasText("Loading"))
         }
 
     @Test
@@ -63,7 +82,9 @@ class WaitsTest {
         runComposeUiTest {
             setContent { BasicText("Ready") }
             assertFailsWith<IllegalArgumentException> { waitForText("Ready", timeout = (-1).milliseconds) }
-            assertFailsWith<IllegalArgumentException> { waitUntilGone(hasText("Ready"), timeout = (-1).milliseconds) }
+            assertFailsWith<IllegalArgumentException> {
+                waitUntilNotDisplayed(hasText("Ready"), timeout = (-1).milliseconds)
+            }
             assertFailsWith<IllegalArgumentException> { waitForAnyTag("ready", timeout = (-1).milliseconds) }
         }
 
@@ -76,10 +97,37 @@ class WaitsTest {
             assertFailsWith<ComposeTimeoutException> {
                 waitUntilDisplayed(hasText("Hidden"), timeout = 100.milliseconds)
             }
-            waitUntilGone(hasText("Hidden"), timeout = 100.milliseconds)
+            waitUntilNotDisplayed(hasText("Hidden"), timeout = 100.milliseconds)
             assertFailsWith<ComposeTimeoutException> { waitForTag("hidden", timeout = 100.milliseconds) }
+            assertFailsWith<ComposeTimeoutException> { waitForAnyTag("hidden", timeout = 100.milliseconds) }
             assertFailsWith<ComposeTimeoutException> { waitForAnyTag("absent", timeout = 100.milliseconds) }
             assertFailsWith<IllegalArgumentException> { waitForAnyTag() }
+        }
+
+    @Test
+    fun anyTagReturnsTheFirstDisplayedTagInArgumentOrder() =
+        runComposeUiTest {
+            setContent {
+                Column {
+                    BasicText("Error", Modifier.offset(x = 10_000.dp).testTag("error"))
+                    BasicText("Empty", Modifier.testTag("empty"))
+                    BasicText("Content", Modifier.testTag("content"))
+                }
+            }
+            assertEquals("content", waitForAnyTag("error", "content", "empty"))
+            assertEquals("empty", waitForAnyTag("empty", "content"))
+        }
+
+    @Test
+    fun anyTagFindsTagsMergedIntoAParentOnlyInTheUnmergedTree() =
+        runComposeUiTest {
+            setContent {
+                Box(Modifier.clickable {}) {
+                    BasicText("Retry", Modifier.testTag("retry"))
+                }
+            }
+            assertEquals("retry", waitForAnyTag("retry", useUnmergedTree = true))
+            assertFailsWith<ComposeTimeoutException> { waitForAnyTag("retry", timeout = 100.milliseconds) }
         }
 
     @Test
@@ -91,7 +139,7 @@ class WaitsTest {
                     BasicText("Item", Modifier.testTag("visible"))
                 }
             }
-            waitUntilDisplayed(hasText("Item")).assertIsDisplayed()
+            waitUntilDisplayed(hasText("Item")).assert(hasTestTag("visible"))
             waitUntilDisplayed(hasTestTag("visible"), useUnmergedTree = true)
         }
 

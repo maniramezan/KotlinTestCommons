@@ -1,9 +1,11 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextReplacement
 
 /**
  * Finds the node of [matcher] that takes text: its single node, or among several nodes the one
@@ -28,4 +30,21 @@ public fun SemanticsNodeInteractionsProvider.onTextInputNode(
 
     val oneInput = count(matcher) > 1 && count(inputs) == 1
     return onNode(if (oneInput) inputs else matcher, useUnmergedTree)
+}
+
+/**
+ * Replaces the node's text and asserts the field now holds exactly [text].
+ *
+ * Catches fields that reformat or reject input, which a plain `performTextReplacement` hides.
+ * Password fields report their obscured text, so verify those through app state instead.
+ *
+ * @param text The new contents.
+ * @return This interaction, for chaining.
+ * @throws AssertionError when the field's text differs after replacement.
+ */
+public fun SemanticsNodeInteraction.replaceTextVerified(text: String): SemanticsNodeInteraction {
+    performTextReplacement(text)
+    val actual = fetchSemanticsNode().config.getOrElseNullable(SemanticsProperties.EditableText) { null }?.text
+    if (actual != text) throw AssertionError("Expected the field to contain '$text' but it contains '$actual'")
+    return this
 }

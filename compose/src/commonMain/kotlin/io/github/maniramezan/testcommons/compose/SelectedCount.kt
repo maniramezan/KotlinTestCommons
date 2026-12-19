@@ -35,7 +35,8 @@ public fun SemanticsNodeInteractionsProvider.selectedCount(
  * @param expected How many candidates must be selected; nonnegative.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
- * @throws AssertionError when the count does not reach [expected] in time, or no node matches.
+ * @throws AssertionError when the count does not reach [expected] in time, or no node matches; its cause is the
+ *   underlying `ComposeTimeoutException`.
  * @throws IllegalArgumentException when [expected] or [timeout] is negative.
  */
 public fun ComposeUiTest.assertSelectedCount(
@@ -65,7 +66,7 @@ internal fun awaitSelectedCount(
                 expected = expected,
             )
         }
-    } catch (_: ComposeTimeoutException) {
+    } catch (timeout: ComposeTimeoutException) {
         throw AssertionError(
             selectedCountFailure(
                 description = candidates.description,
@@ -74,6 +75,7 @@ internal fun awaitSelectedCount(
                 selected = provider.selectedCount(candidates, useUnmergedTree),
                 timeoutMillis = budget,
             ),
+            timeout,
         )
     }
 }

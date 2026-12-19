@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -13,10 +14,12 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class TextInputTest {
@@ -65,5 +68,28 @@ class TextInputTest {
             }
             assertFailsWith<AssertionError> { onTextInputNode(hasTestTag("pair")).performTextInput("x") }
             assertFailsWith<AssertionError> { onTextInputNode(hasTestTag("box")).performTextInput("x") }
+        }
+
+    @Test
+    fun replaceTextVerifiedChecksTheResultingText() =
+        runComposeUiTest {
+            setContent {
+                val plain = rememberTextFieldState()
+                val digits = rememberTextFieldState()
+                Column {
+                    BasicTextField(plain, Modifier.testTag("plain"))
+                    BasicTextField(
+                        digits,
+                        Modifier.testTag("digits"),
+                        inputTransformation = InputTransformation {
+                            replace(0, length, asCharSequence().filter(Char::isDigit))
+                        },
+                    )
+                }
+            }
+            onNodeWithTag("plain").replaceTextVerified("hello").assertTextEquals("hello")
+            onNodeWithTag("digits").replaceTextVerified("123")
+            val failure = assertFailsWith<AssertionError> { onNodeWithTag("digits").replaceTextVerified("12a") }
+            assertEquals("Expected the field to contain '12a' but it contains '12'", failure.message)
         }
 }

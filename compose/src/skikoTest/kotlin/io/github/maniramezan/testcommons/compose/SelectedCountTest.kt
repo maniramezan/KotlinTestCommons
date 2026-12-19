@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -21,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
 
 class SelectedCountTest {
@@ -63,6 +65,7 @@ class SelectedCountTest {
                     assertSelectedCount(inGrid, expected = 0, timeout = 100.milliseconds)
                 }
             assertContains(failure.message.orEmpty(), "nothing to count")
+            assertIs<ComposeTimeoutException>(failure.cause)
         }
 
     @Test

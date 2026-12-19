@@ -171,33 +171,34 @@ without global state.
 
 ## Compose UI tests
 
-Waits work on `ComposeUiTest` (`runComposeUiTest`) and on JUnit 4 `ComposeTestRule`. The single-node waits
-require nodes to be displayed:
+Waits work on `ComposeUiTest` (`runComposeUiTest`) and on JUnit 4 `ComposeTestRule` with the same names and
+parameters. `waitUntil...` helpers take any matcher; `waitFor...` helpers are shortcuts that return the node.
+Every one of them requires nodes to be displayed, that is at least partly on screen:
 
 ```kotlin
-@get:Rule val composeRule = ThemedComposeRule(theme = { content -> AppTheme(content = content) })
+@get:Rule val composeRule = ThemedComposeRule { content -> AppTheme(content = content) }
 
 @Test fun showsFeed() {
     composeRule.setContent { HomeScreen() }
     composeRule.waitForText("New videos")
-    composeRule.waitUntilGone(hasText("Loading"))
+    composeRule.waitUntilNotDisplayed(hasText("Loading"))
     composeRule.scrollToNode(hasTestTag("video_42")).assertMinimumTouchTarget()
 }
 ```
 
-- Waits: `waitUntilDisplayed`, `waitUntilGone`, `waitForText`, `waitForTag`, `waitForContentDescription`.
-- State selection: `waitForAnyTag` returns the first existing tag in argument order, including off-screen nodes.
+- Waits: `waitUntilDisplayed`, `waitUntilNotDisplayed`, `waitForText`, `waitForTag`, `waitForContentDescription`.
+- State selection: `waitForAnyTag` returns the first tag, in argument order, with a displayed node.
 - Selection counts: `selectedCount(candidates)` reads how many matching nodes report `selected`; `assertSelectedCount(candidates, expected)`
   waits for at least one candidate and an exact count, and fails on no candidates even for zero.
 - Matchers: `hasTestTagStartingWith`, `onNodeWithRequiredContentDescription`, and `onTextInputNode`, which
   finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
-- Scrolling: `scrollContainer` picks the largest container on an axis; `scrollByViewport` and `scrollToNode`
-  use semantics actions, so they work with lazy lists.
-- Assertions: `assertMinimumTouchTarget` (default `MinimumTouchTargetSize`, 48 dp), `replaceTextVerified`,
-  `assertReadingOrder`, `assertNoOverlap`, `assertContainedIn`.
-- Geometry: `frameInRoot()` returns a node's bounds in root pixels as a core `Frame`.
-- Budgets: waits default to `DefaultUiTimeout` (5 seconds); pass `LongUiTimeout` (15 seconds) for
-  network-backed screens or cold starts.
+- Scrolling: `scrollContainer(ScrollAxis)` picks the largest container on an axis; `scrollByViewport` and
+  `scrollToNode` use semantics actions, so they work with lazy lists.
+- Assertions: `assertMinimumTouchTarget`, `replaceTextVerified`, `assertReadingOrder`, `assertNoOverlap`,
+  `assertContainedIn`.
+- Theming: `ThemedComposeRule` wraps every JUnit 4 `setContent` in a theme and keeps the wrapped rule as
+  `delegate`, so `createAndroidComposeRule<MyActivity>()` still reaches its activity. `setThemedContent` does
+  the same for `ComposeUiTest` in shared, JUnit 5, and iOS tests.
 - `MainTestClock.advanceFrames(n)` steps animations frame by frame. `captureToPng()` returns PNG bytes on
   Android and desktop.
 

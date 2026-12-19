@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,6 +16,7 @@ import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
 
 class RuleSelectedCountTest {
@@ -33,8 +35,9 @@ class RuleSelectedCountTest {
         }
         assertEquals(1, composeRule.selectedCount(inGrid))
         composeRule.assertSelectedCount(inGrid, expected = 1)
-        assertFailsWith<AssertionError> {
+        val failure = assertFailsWith<AssertionError> {
             composeRule.assertSelectedCount(inGrid, expected = 0, timeout = 100.milliseconds)
         }
+        assertIs<ComposeTimeoutException>(failure.cause)
     }
 }

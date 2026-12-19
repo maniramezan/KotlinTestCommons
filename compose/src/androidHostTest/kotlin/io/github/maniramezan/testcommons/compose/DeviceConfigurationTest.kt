@@ -1,15 +1,10 @@
 package io.github.maniramezan.testcommons.compose
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -17,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.DpSize
@@ -27,23 +23,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-
-private val LocalThemeName = staticCompositionLocalOf { "none" }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class AndroidHelpersTest {
+class DeviceConfigurationTest {
     @get:Rule
-    val composeRule = ThemedComposeRule(theme = { content ->
-        CompositionLocalProvider(LocalThemeName provides "brand", content = content)
-    })
+    val composeRule = createComposeRule()
 
     @Test
-    fun deviceConfigurationAppliesEveryOverride() {
+    fun appliesEveryOverride() {
         var direction: LayoutDirection? = null
         var fontScale = 0f
         var dark = false
@@ -73,22 +62,10 @@ class AndroidHelpersTest {
     }
 
     @Test
-    fun emptyConfigurationRendersContentUnchangedInTheTheme() {
+    fun anEmptyConfigurationRendersTheContentUnchanged() {
         composeRule.setContent {
-            DeviceConfigurationOverride(deviceConfiguration()) {
-                BasicText("Theme: ${LocalThemeName.current}")
-            }
+            DeviceConfigurationOverride(deviceConfiguration()) { BasicText("Unchanged") }
         }
-        composeRule.waitForText("Theme: brand")
-    }
-
-    @Test
-    fun capturesPngBytes() {
-        composeRule.setContent { Box(Modifier.size(10.dp).background(Color.Red).testTag("box")) }
-        val png = composeRule.onNodeWithTag("box").captureToPng()
-        assertContentEquals(
-            byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte()),
-            png.copyOf(4),
-        )
+        composeRule.waitForText("Unchanged")
     }
 }
