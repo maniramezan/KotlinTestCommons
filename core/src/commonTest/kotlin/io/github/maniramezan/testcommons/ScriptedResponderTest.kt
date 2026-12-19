@@ -58,4 +58,13 @@ class ScriptedResponderTest {
             val requests = withContext(Dispatchers.Default) { responder.waitForCalls(1) }
             assertEquals(listOf(5), requests)
         }
+
+    @Test
+    fun holdingACallThatAlreadyArrivedIsRejected() =
+        runTest {
+            val responder = ScriptedResponder<Int, Int>(emptyList(), fallback = Result.success(0))
+            responder.respond(1)
+            assertFailsWith<IllegalStateException> { responder.hold(call = 0) }
+            responder.hold(call = 1)
+        }
 }

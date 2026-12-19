@@ -56,12 +56,21 @@ public class ScriptedResponder<Request, Response>(
      *
      * @param call The zero-based call index to hold.
      * @return The gate to open when the call may proceed.
+     * @throws IllegalArgumentException when [call] is negative.
+     * @throws IllegalStateException when call [call] has already arrived, so holding it would do nothing.
      */
     public fun hold(call: Int): AsyncGate {
         require(call >= 0) { "call must be nonnegative" }
         val created = AsyncGate()
         val updated = state.updateAndFetch { current ->
-            if (call in current.gates) current else State(current.requests, current.gates + (call to created))
+            if (call in current.gates) {
+                current
+            } else {
+                check(call >= current.requests.size) {
+                    "Call $call already arrived; register holds before the call is made"
+                }
+                State(current.requests, current.gates + (call to created))
+            }
         }
         return updated.gates.getValue(call)
     }
