@@ -15,7 +15,7 @@ These are packaging and API-consumption checks. They do not launch an iOS Compos
 instrumented consumer. Producer UI/device tests remain in the library and sample modules. See the
 [compatibility and verification matrix](../../docs/compatibility.md).
 
-Run these commands from the repository root on macOS with JDK 21, Android SDK 37, Xcode selected, Python 3, and curl.
+Run these commands from the repository root on macOS with JDK 21, Android SDK 37.1, Xcode selected, Python 3, and curl.
 
 ## Verify a candidate before publication
 

@@ -1,16 +1,18 @@
 # Compatibility and verification
 
 The published library targets JVM 17 bytecode and Android minSdk 26. Building this repository uses
-JDK 21, Android SDK 37.1, and the checked-in Gradle 9.8.2 wrapper. Native compilation and simulator tests
-require macOS with Xcode selected.
+JDK 21, Android SDK 37.1, and the checked-in Gradle wrapper listed below. Native compilation and
+simulator tests require macOS with Xcode selected.
 
 The following versions are tested together. This is a tested configuration, not a claim that every
-older or newer toolchain is compatible.
+older or newer toolchain is compatible. `python3 Scripts/check-doc-versions.py` fails when a version
+in this table differs from the [version catalog](../gradle/libs.versions.toml) or the Gradle wrapper.
 
 | Component | Tested version |
 |---|---|
 | Kotlin | 2.5.0 |
-| Android Gradle Plugin | 9.4.1 |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle wrapper | 9.9.3 |
 | kotlinx.coroutines | 1.11.0 |
 | Compose Multiplatform | 1.13.0 |
 | AndroidX Compose test manifest | 1.13.0 |
@@ -18,10 +20,49 @@ older or newer toolchain is compatible.
 | JUnit Jupiter | 6.1.3 |
 | Android instrumented-test emulator | API 26, 33, 35 |
 
-The [version catalog](../gradle/libs.versions.toml) pins all dependency and plugin versions. JUnit's
-Jupiter extension API is `compileOnly` in `junit`; a Jupiter consumer supplies its API, engine, and
-launcher. A JUnit 4 consumer does not need Jupiter. Android applications using AGP 9 use its built-in
-Kotlin support.
+The version catalog pins all dependency and plugin versions. JUnit's Jupiter extension API is
+`compileOnly` in `junit`; a Jupiter consumer supplies its API, engine, and launcher. A JUnit 4
+consumer does not need Jupiter. Android applications using AGP 9 use its built-in Kotlin support.
+
+## Minimum consumer toolchain
+
+Every artifact is compiled with the Kotlin and Compose Multiplatform versions in the table, and
+several expose their dependencies through `api`. A consumer therefore needs at least:
+
+- **Kotlin 2.5.0** for all artifacts. Older Kotlin compilers are not tested and may not read the
+  published metadata and klibs.
+- **kotlinx.coroutines 1.11.0.** `core` exposes `kotlinx-coroutines-core`, and `coroutines` and
+  `junit` expose `kotlinx-coroutines-test`, through `api`. Gradle raises a lower version on the
+  consumer's classpath to 1.11.0.
+- **Compose Multiplatform 1.13.0** (androidx.compose 1.13.0 on Android) for `compose`. It exposes
+  `ui-test`, plus `ui-test-junit4` on JVM and Android, through `api`, and depends on the Compose
+  runtime and UI, so Gradle raises the consumer's Compose UI dependencies to 1.13.0.
+
+`junit` and `device` also expose JUnit 4.13.2 through `api`, and `device` exposes AndroidX Test
+(core, runner, Espresso, and UiAutomator at the catalog versions). Older versions of these toolchains
+are not tested.
+
+## Targets per artifact
+
+Each artifact publishes only the targets below; Gradle cannot resolve an artifact for any other
+target. JS and Wasm tests run on Node.js. Intel iOS simulators (`iosX64`), Intel macOS
+(`macosX64`), Linux, Windows, watchOS, tvOS, and `wasmWasi` are not published.
+
+| Artifact | Kotlin targets | Published Maven artifacts |
+|---|---|---|
+| `core` | `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs` | `core`, `core-android`, `core-jvm`, `core-iosarm64`, `core-iossimulatorarm64`, `core-macosarm64`, `core-js`, `core-wasm-js` |
+| `coroutines` | `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs` | `coroutines`, `coroutines-android`, `coroutines-jvm`, `coroutines-iosarm64`, `coroutines-iossimulatorarm64`, `coroutines-macosarm64`, `coroutines-js`, `coroutines-wasm-js` |
+| `junit` | Kotlin/JVM library; also usable from Android host tests | `junit` |
+| `compose` | `android`, `jvm` (desktop), `iosArm64`, `iosSimulatorArm64` | `compose`, `compose-android`, `compose-jvm`, `compose-iosarm64`, `compose-iossimulatorarm64` |
+| `device` | `android` | `device`, `device-android` |
+
+Some helpers exist only on part of an artifact's targets:
+
+- `core`: `TemporaryDirectory`, `FixtureDirectory`, and `SnapshotReferenceDirectory` use `java.io`
+  and exist on JVM and Android only.
+- `compose`: the JUnit 4 `ComposeTestRule` helpers and `ThemedComposeRule` exist on JVM and Android;
+  `captureToPng` on Android and desktop; `deviceConfiguration` on Android only.
+- `coroutines`: on JS and Wasm, `runTestWithMain` returns a promise that the test function must return.
 
 ## What CI verifies
 
