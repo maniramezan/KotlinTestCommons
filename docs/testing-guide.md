@@ -1,8 +1,11 @@
 # Testing guide
 
 Choose dependencies according to where tests run. `core` contains no test framework and can also be
-used in development tools. `junit`, `compose`, and `device` belong in test configurations.
-See the [compatibility and verification matrix](compatibility.md) for tested versions and platform limits.
+used in development tools. `junit`, `coroutines`, `compose`, and `device` belong in test configurations.
+Some of them expose test libraries through `api`: `coroutines` and `junit` bring `kotlinx-coroutines-test`,
+`junit` and `device` bring JUnit 4, `device` brings AndroidX Test, and `compose` brings Compose `ui-test`.
+See the [compatibility and verification matrix](compatibility.md) for tested versions, the minimum
+consumer toolchain, each artifact's exact targets, and platform limits.
 
 ## Kotlin Multiplatform
 
@@ -30,6 +33,15 @@ kotlin {
 ```
 <!-- x-release-please-end -->
 
+`core` and `coroutines` publish `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, and
+`wasmJs` variants; a `commonTest` that also compiles for another target, such as `iosX64`, cannot resolve
+them.
+
+**`compose` publishes only `android`, `jvm`, `iosArm64`, and `iosSimulatorArm64` variants.** Keep it in
+`commonTest` only when every target of the project is one of those. When the project also targets JS,
+Wasm, macOS, or `iosX64`, Gradle cannot resolve `compose` for those targets; add it to the test source
+sets of the supported targets instead, such as `jvmTest` and `iosTest`.
+
 Add `compose` only if your shared tests exercise Compose UI. For common UI tests, use
 `androidx.compose.ui.test.v2.runComposeUiTest` and opt in to `androidx.compose.ui.test.ExperimentalTestApi`
 where required. `ComposeTestRule` and `ThemedComposeRule` are available on JVM and Android. Device
@@ -48,7 +60,9 @@ The [Android sample build](../samples/android/build.gradle.kts) pins the depende
 version catalog and demonstrates the complete configuration.
 
 Compose tests that use `createComposeRule()` or the default `ThemedComposeRule` need the
-`androidx.compose.ui:ui-test-manifest` artifact in `debugImplementation`. Tests using
+`androidx.compose.ui:ui-test-manifest` artifact in `debugImplementation`. `ThemedComposeRule` defaults
+to the v2 rule, `androidx.compose.ui.test.junit4.v2.createComposeRule()`; pass another rule, such as
+the v1 `androidx.compose.ui.test.junit4.createComposeRule()`, as its `delegate` to change that. Tests using
 `createAndroidComposeRule<YourActivity>()` instead use the app's own activity. Pass that rule as
 `ThemedComposeRule`'s `delegate` only when the activity leaves its content for the test to install;
 an activity that already calls `setContent` should be tested through its existing content.
@@ -71,10 +85,37 @@ reads a nonempty value directly. To expose selected arguments through `System.ge
 app starts, subclass `InstrumentationArgsRunner` with the allowed names and configure that subclass as
 `testInstrumentationRunner`. The base runner requires this explicit selection.
 
+## Shared coroutine tests
+
+`MainDispatcherRule` and `MainDispatcherExtension` need JUnit, so `commonTest` code, which also runs on
+iOS, macOS, JS, and Wasm, uses the `coroutines` artifact instead. `runTestWithMain` installs a test
+dispatcher as `Dispatchers.Main`, runs the body like `runTest` on that dispatcher's scheduler, and
+restores the platform dispatcher afterward, even when the body fails:
+
+```kotlin
+class ProfileModelTest {
+    @Test
+    fun loads() = runTestWithMain {
+        val model = ProfileModel()
+        launch(Dispatchers.Main) { model.load() }
+        advanceUntilIdle()
+        assertEquals("Ready", model.state)
+    }
+}
+```
+
+Use an expression body, as above, so the test returns the result: on JS and Wasm it is a promise, and
+discarding it lets the test pass before its body completes. When several tests share setup, call
+`MainDispatcherFixture`'s `install()` from `@BeforeTest` and `reset()` from `@AfterTest`, and pass its
+`dispatcher` to `runTest`. The
+[Android sample's shared-style test](../samples/android/src/test/kotlin/io/github/maniramezan/testcommons/samples/android/CatalogModelMainDispatcherTest.kt)
+runs this pattern against a real model.
+
 ## JUnit Jupiter
 
-`MainDispatcherExtension` uses Jupiter's extension API. That API is `compileOnly` in the library, so
-consumers must add their own Jupiter dependencies and enable the JUnit Platform. The
+`MainDispatcherExtension` targets JUnit Jupiter and is tested with Jupiter 6.x. Jupiter's extension API
+is `compileOnly` in the library, so consumers must add their own Jupiter dependencies and enable the
+JUnit Platform. The
 [JVM sample build](../samples/jvm/build.gradle.kts) demonstrates Jupiter and Vintage together; Vintage
 is needed only when running JUnit 4 tests through the same platform.
 
@@ -141,6 +182,47 @@ files directory, under `test-diagnostics/<TestClass>/`. Pull that directory befo
 test APK. Reports and per-test logcat from connected tests are also uploaded by CI. Password replacement
 verification can detect a changed mask, but cannot prove the underlying secret; assert the resulting
 app behavior when the exact value matters.
+
+## Troubleshooting
+
+**`ObservationTimeout` or a spinning wait inside `runTest`.** `waitUntil`, `waitForCalls`, and
+`waitForSleepers` measure a real-time deadline but poll with `delay`, which `runTest` skips in virtual
+time. When the observed work runs on another thread, wrap the wait in
+`withContext(Dispatchers.Default) { ... }` so it polls in real time. When the work runs on the test
+scheduler, use `runCurrent()` or `advanceUntilIdle()` instead of a real-time wait.
+
+**Espresso fails with `RootViewWithoutFocusException`.** Another app's "isn't responding" dialog has
+taken window focus. Wrap the step in `answeringSystemDialog { ... }`, which presses the dialog's Wait
+and runs the step once more; `UiDevice.answerSystemDialog(appPackage)` only presses Wait. Neither answers
+a crash dialog or the app under test's own dialog.
+
+**`createComposeRule()` or `ThemedComposeRule` cannot start an activity on Android.** The rule hosts
+content in `androidx.activity.ComponentActivity`, which the app must declare. Add
+`debugImplementation("androidx.compose.ui:ui-test-manifest:<androidx.compose version>")`; in an Android
+KMP library, add it to the host or device test source set that runs the rule.
+
+**Gradle cannot resolve `compose` for a JS, Wasm, macOS, or `iosX64` target.** `compose` publishes only
+`android`, `jvm`, `iosArm64`, and `iosSimulatorArm64` variants. Move it from `commonTest` to the test
+source sets of those targets, as described in [Kotlin Multiplatform](#kotlin-multiplatform).
+
+**`MainDispatcherExtension` tests do not run, or the JUnit Platform fails to start.** Jupiter is
+`compileOnly` in `junit`. Add `org.junit.jupiter:junit-jupiter-api` to the test compile classpath,
+`junit-jupiter-engine` and `org.junit.platform:junit-platform-launcher` to the test runtime classpath, and
+call `useJUnitPlatform()` on the test task. Add `org.junit.vintage:junit-vintage-engine` too when JUnit 4
+tests run on the same platform. The [JVM sample build](../samples/jvm/build.gradle.kts) has all four.
+
+**`setAppLocales` throws `UnsupportedOperationException`.** Per-app locales need Android 13 (API 33).
+Skip the test below API 33, for example with `assumeTrue(Build.VERSION.SDK_INT >= 33)`, or override the
+locale in-process with Compose's `deviceConfiguration(locales = ...)`.
+
+**`captureToPng` fails or returns blank images under Robolectric.** Run the host tests with the
+`robolectric.pixelCopyRenderMode=hardware` system property and native graphics, such as
+`@GraphicsMode(GraphicsMode.Mode.NATIVE)` on the test class. The
+[compose module build](../compose/build.gradle.kts) sets the property on its host test task.
+
+**A JS or Wasm test passes even though its body fails.** `runTest` and `runTestWithMain` return a
+promise there. Return it from the test function with an expression body, `@Test fun loads() = runTestWithMain {
+... }`; a block body that calls them discards the promise.
 
 ## Contributing
 
