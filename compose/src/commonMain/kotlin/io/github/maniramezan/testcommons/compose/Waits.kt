@@ -167,6 +167,9 @@ private fun SemanticsNodeInteractionsProvider.firstDisplayed(
     useUnmergedTree: Boolean,
 ): SemanticsNodeInteraction? {
     val nodes = onAllNodes(matcher, useUnmergedTree)
-    val count = nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).size
-    return (0 until count).map { nodes[it] }.firstOrNull { it.isDisplayed() }
+    val ids = nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
+    return ids.firstNotNullOfOrNull { id ->
+        val pinned = onNode(SemanticsMatcher("node id=$id") { it.id == id }, useUnmergedTree)
+        if (pinned.isDisplayed()) pinned else null
+    }
 }
