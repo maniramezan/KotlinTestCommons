@@ -19,7 +19,8 @@ ARTIFACTS = (
     "junit", "coroutines", "coroutines-jvm", "coroutines-android", "coroutines-iosarm64",
     "coroutines-iossimulatorarm64", "compose", "compose-jvm", "compose-android", "compose-iosarm64",
     "coroutines-js", "coroutines-macosarm64", "coroutines-wasm-js",
-    "compose-iossimulatorarm64", "device", "device-android",
+    "compose-iossimulatorarm64", "compose-js", "compose-macosarm64", "compose-wasm-js",
+    "device", "device-android",
 )
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?")
 PUBLICATION_SUFFIXES = {".pom", ".module", ".jar", ".aar", ".klib"}

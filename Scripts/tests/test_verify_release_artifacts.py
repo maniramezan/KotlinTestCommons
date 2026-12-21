@@ -31,14 +31,17 @@ class PublicationManifestTest(unittest.TestCase):
 
     def test_records_all_variants_sources_and_documentation(self):
         manifest = RELEASE.collect_manifest(self.root, VERSION)
-        self.assertEqual(120, len(manifest["files"]))
+        self.assertEqual(135, len(manifest["files"]))
         self.assertEqual(VERSION, manifest["version"])
         self.assertEqual(
             manifest["files"], RELEASE.read_manifest(self.write_manifest(manifest), VERSION),
         )
 
     def test_native_and_javascript_variants_use_klib_files(self):
-        for artifact in ("core-iosarm64", "core-macosarm64", "core-js", "core-wasm-js"):
+        for artifact in (
+            "core-iosarm64", "core-macosarm64", "core-js", "core-wasm-js",
+            "compose-iosarm64", "compose-macosarm64", "compose-js", "compose-wasm-js",
+        ):
             with self.subTest(artifact=artifact):
                 paths = RELEASE.publication_paths(artifact, VERSION)
                 self.assertTrue(any(path.endswith(".klib") for path in paths))
@@ -83,7 +86,7 @@ class PublicationManifestTest(unittest.TestCase):
         other.mkdir()
         (other / "junit-0.1.0.jar").write_bytes(b"old")
         manifest = RELEASE.collect_manifest(self.root, VERSION)
-        self.assertEqual(120, len(manifest["files"]))
+        self.assertEqual(135, len(manifest["files"]))
 
     def test_rejects_a_manifest_for_another_version(self):
         path = self.write_manifest({"version": "0.1.0", "files": ["anything"]})

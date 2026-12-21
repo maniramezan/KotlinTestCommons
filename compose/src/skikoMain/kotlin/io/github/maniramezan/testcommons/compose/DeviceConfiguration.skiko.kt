@@ -20,7 +20,8 @@ import kotlin.math.min
 
 /**
  * Provides the composition locals for the given settings: `LocalLayoutDirection`, `LocalDensity`, and
- * `LocalWindowInfo`. Compose's own overrides for these settings throw on desktop and iOS.
+ * `LocalWindowInfo`. Compose's own overrides for these settings throw on the Skiko targets: desktop, iOS,
+ * macOS, and the web.
  *
  * @param layoutDirection The layout direction.
  * @param fontScale The font scale, such as `2f` for 200%.

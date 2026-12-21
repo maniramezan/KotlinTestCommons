@@ -41,6 +41,20 @@ public final class io/github/maniramezan/testcommons/compose/GesturesKt {
 	public static synthetic fun swipeToDismiss-SxA4cEA$default (Landroidx/compose/ui/test/SemanticsNodeInteraction;ZJILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsNodeInteraction;
 }
 
+public final class io/github/maniramezan/testcommons/compose/GoldenImageKt {
+	public static final fun assertMatchesGolden (Landroidx/compose/ui/graphics/ImageBitmap;Landroidx/compose/ui/graphics/ImageBitmap;Lio/github/maniramezan/testcommons/compose/GoldenTolerance;)V
+	public static synthetic fun assertMatchesGolden$default (Landroidx/compose/ui/graphics/ImageBitmap;Landroidx/compose/ui/graphics/ImageBitmap;Lio/github/maniramezan/testcommons/compose/GoldenTolerance;ILjava/lang/Object;)V
+}
+
+public final class io/github/maniramezan/testcommons/compose/GoldenTolerance {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ID)V
+	public synthetic fun <init> (IDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMaxChannelDifference ()I
+	public final fun getMaxDifferentPixelRatio ()D
+}
+
 public final class io/github/maniramezan/testcommons/compose/MatchersKt {
 	public static final fun hasError (Ljava/lang/String;)Landroidx/compose/ui/test/SemanticsMatcher;
 	public static synthetic fun hasError$default (Ljava/lang/String;ILjava/lang/Object;)Landroidx/compose/ui/test/SemanticsMatcher;

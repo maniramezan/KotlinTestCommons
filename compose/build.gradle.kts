@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
@@ -35,6 +36,30 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    macosArm64()
+    // Compose renders through Skiko's WebAssembly build on the web, which needs a browser: the UI
+    // tests of both web targets run in headless Chrome instead of Node.js.
+    js {
+        binaries.executable()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                }
+            }
+        }
+    }
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        binaries.executable()
+        browser {
+            testTask {
+                useKarma {
+                    useChromeHeadless()
+                }
+            }
+        }
+    }
 
     // `jvmShared` holds the JUnit 4 `ComposeTestRule` helpers, available on Android and desktop.
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -44,11 +69,15 @@ kotlin {
                 withJvm()
                 withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
             }
-            // `skiko` holds the UI tests that run on both Skiko renderers: desktop and iOS.
+            // `skiko` holds the actuals and UI tests shared by every Skiko renderer: desktop, iOS,
+            // macOS, and the web.
             group("skiko") {
                 withJvm()
                 withIosArm64()
                 withIosSimulatorArm64()
+                withMacosArm64()
+                withJs()
+                withWasmJs()
             }
         }
     }

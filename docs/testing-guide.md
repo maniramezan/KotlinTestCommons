@@ -34,22 +34,26 @@ kotlin {
 ```
 <!-- x-release-please-end -->
 
-`core` and `coroutines` publish `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, and
-`wasmJs` variants; a `commonTest` that also compiles for another target, such as `iosX64`, cannot resolve
-them.
-
-**`compose` publishes only `android`, `jvm`, `iosArm64`, and `iosSimulatorArm64` variants.** Keep it in
-`commonTest` only when every target of the project is one of those. When the project also targets JS,
-Wasm, macOS, or `iosX64`, Gradle cannot resolve `compose` for those targets; add it to the test source
-sets of the supported targets instead, such as `jvmTest` and `iosTest`.
+`core`, `coroutines`, and `compose` publish `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`,
+`js`, and `wasmJs` variants; a `commonTest` that also compiles for another target, such as `iosX64`, cannot
+resolve them. In that case, add them to the test source sets of the supported targets instead, such as
+`jvmTest`.
 
 Add `compose` only if your shared tests exercise Compose UI. For common UI tests, use
 `androidx.compose.ui.test.v2.runComposeUiTest` and opt in to `androidx.compose.ui.test.ExperimentalTestApi`
 where required. `ComposeTestRule` and `ThemedComposeRule` are available on JVM and Android; in common code,
 theme content with `setThemedContent(theme) { ... }` on `ComposeUiTest`. `deviceConfiguration`, image
-capture, and `withFailureDiagnostics` work on every target; on desktop and iOS, `deviceConfiguration`
+capture, and `withFailureDiagnostics` work on every target; on every target but Android, `deviceConfiguration`
 changes Compose's composition locals only, and the Android-only settings such as locales and dark mode come
 from its Android overload.
+
+For the experimental macOS target, set `org.jetbrains.compose.experimental.macos.enabled=true` in
+`gradle.properties` when using the Compose plugin.
+
+On JS and Wasm, Compose renders through Skiko's WebAssembly build, so UI tests need a browser instead of
+Node.js. Configure `binaries.executable()` and `browser { testTask { useKarma { useChromeHeadless() } } }` on the `js` and `wasmJs`
+targets, and write each test with an expression body, `@Test fun shows() = runComposeUiTest { ... }`, so it
+returns the promise. The [compose module build](../compose/build.gradle.kts) shows this setup.
 
 In an Android KMP library using AGP 9, enable `withHostTest {}` and `withDeviceTest {}` on the Android
 target as needed. Put `junit` in `androidHostTest` and `device` in `androidDeviceTest`, not `commonTest`.
@@ -246,9 +250,10 @@ content in `androidx.activity.ComponentActivity`, which the app must declare. Ad
 `debugImplementation("androidx.compose.ui:ui-test-manifest:<androidx.compose version>")`; in an Android
 KMP library, add it to the host or device test source set that runs the rule.
 
-**Gradle cannot resolve `compose` for a JS, Wasm, macOS, or `iosX64` target.** `compose` publishes only
-`android`, `jvm`, `iosArm64`, and `iosSimulatorArm64` variants. Move it from `commonTest` to the test
-source sets of those targets, as described in [Kotlin Multiplatform](#kotlin-multiplatform).
+**Gradle cannot resolve `core`, `coroutines`, or `compose` for a target such as `iosX64`.** They publish
+only `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, and `wasmJs` variants. Move the
+dependency from `commonTest` to the test source sets of those targets, as described in
+[Kotlin Multiplatform](#kotlin-multiplatform).
 
 **`MainDispatcherExtension` tests do not run, or the JUnit Platform fails to start.** Jupiter is
 `compileOnly` in `junit`. Add `org.junit.jupiter:junit-jupiter-api` to the test compile classpath,
@@ -265,15 +270,20 @@ locale in-process with Compose's `deviceConfiguration(locales = ...)`.
 `@GraphicsMode(GraphicsMode.Mode.NATIVE)` on the test class. The
 [compose module build](../compose/build.gradle.kts) sets the property on its host test task.
 
-**A JS or Wasm test passes even though its body fails.** `runTest` and `runTestWithMain` return a
-promise there. Return it from the test function with an expression body, `@Test fun loads() = runTestWithMain {
-... }`; a block body that calls them discards the promise.
+**A JS or Wasm test passes even though its body fails.** `runTest`, `runTestWithMain`, and
+`runComposeUiTest` return a promise there. Return it from the test function with an expression body,
+`@Test fun loads() = runTestWithMain { ... }`; a block body that calls them discards the promise.
+
+**A Compose UI test fails to start on JS or Wasm under Node.js.** Compose's web renderer needs a browser.
+Run those targets' tests with `browser { testTask { useKarma { useChromeHeadless() } } }`, as described in
+[Kotlin Multiplatform](#kotlin-multiplatform).
 
 ## Contributing
 
 Work on a feature branch and configure the push guard with `git config --local core.hooksPath .githooks`.
 Run the commands below before opening a PR. The first two include tests, style, ABI checks, coverage
-floors, and changed-line coverage. The device commands require an emulator and run sequentially.
+floors, and changed-line coverage. `check` runs the Compose JS and Wasm tests in headless Chrome, so Chrome
+must be installed. The device commands require an emulator and run sequentially.
 
 ```sh
 ./gradlew check

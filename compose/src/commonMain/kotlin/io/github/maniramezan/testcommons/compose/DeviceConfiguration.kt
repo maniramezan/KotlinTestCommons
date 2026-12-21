@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * Combines the device settings a UI test most often varies into one override; `null` leaves a setting
- * unchanged. Works on every target, including desktop and iOS, where Compose's own overrides for these
- * settings are not implemented.
+ * unchanged. Works on every target, including desktop, iOS, macOS, and the web, where Compose's own
+ * overrides for these settings are not implemented.
  *
  * Apply it around the content under test, so one test covers right-to-left layouts, large text, and
  * small or large windows without changing the device:
@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
  * ```
  *
  * On Android it uses Compose's overrides, which also update the `Configuration` that resources read;
- * an Android overload adds locales, dark mode, and other platform settings. On desktop and iOS it
+ * an Android overload adds locales, dark mode, and other platform settings. On every other target it
  * provides the matching composition locals, so it affects Compose content only.
  *
  * @param layoutDirection The layout direction.
