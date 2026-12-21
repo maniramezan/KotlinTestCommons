@@ -37,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
         if: github.event_name == 'workflow_dispatch'
 
       - name: Build aggregated API docs
@@ -53,7 +53,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: ${{ github.event_name == 'workflow_run' && 'site' || 'build/dokka/html' }}
 
