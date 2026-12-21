@@ -38,12 +38,26 @@ class FixtureDirectoryTest {
     }
 
     @Test
-    fun rejectsTheClassPathRoot() {
-        assertFailsWith<IllegalArgumentException> {
-            FixtureDirectory.fromResources(FixtureDirectoryTest::class.java, "")
+    fun rejectsTheClassPathRootAndEscapingDirectories() {
+        for (directory in listOf("", "/", ".", "./", "fixtures/..", "..", "../fixtures", "fixtures/../../other")) {
+            assertFailsWith<IllegalArgumentException>(directory) {
+                FixtureDirectory.fromResources(FixtureDirectoryTest::class.java, directory)
+            }
         }
-        assertFailsWith<IllegalArgumentException> {
-            FixtureDirectory.fromResources(FixtureDirectoryTest::class.java, "/")
+    }
+
+    @Test
+    fun normalizesResourceDirectoryNames() {
+        for (directory in listOf("/fixtures/", "./fixtures", "fixtures/.", "fixtures/../fixtures")) {
+            val fixtures = FixtureDirectory.fromResources(FixtureDirectoryTest::class.java, directory)
+            assertEquals("hello\n", fixtures.text("hello.txt"), directory)
+        }
+    }
+
+    @Test
+    fun rejectsAResourceFileAsTheDirectory() {
+        assertFailsWith<FileNotFoundException> {
+            FixtureDirectory.fromResources(FixtureDirectoryTest::class.java, "fixtures/hello.txt")
         }
     }
 }

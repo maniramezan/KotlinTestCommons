@@ -46,8 +46,15 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun zeroToleranceRequiresEqualVerticalCenters() {
+        assertTrue(ReadingOrder.sharesRow(left, right, 0f))
+        assertFalse(ReadingOrder.sharesRow(left, below, 0f))
+        assertTrue(ReadingOrder.isReadAfter(left, right, ReadingDirection.LEFT_TO_RIGHT, 0f))
+    }
+
+    @Test
     fun invalidTolerancesNeverMatch() {
-        for (tolerance in listOf(0f, -1f, Float.POSITIVE_INFINITY, Float.NaN)) {
+        for (tolerance in listOf(-1f, Float.POSITIVE_INFINITY, Float.NaN)) {
             assertFalse(ReadingOrder.sharesRow(left, right, tolerance))
             assertFalse(ReadingOrder.isReadAfter(left, right, ReadingDirection.LEFT_TO_RIGHT, tolerance))
         }

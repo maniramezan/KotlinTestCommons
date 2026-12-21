@@ -1,11 +1,8 @@
 package io.github.maniramezan.testcommons
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.update
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -21,33 +18,35 @@ import kotlin.time.Duration.Companion.seconds
  * ```
  */
 public class CallRecorder<T> {
-    private val recorded = AtomicReference<List<T>>(emptyList())
+    private val history = AtomicReference(CallHistory<T>())
 
     /** The number of recorded calls. */
-    public val callCount: Int get() = recorded.load().size
+    public val callCount: Int get() = history.load().size
 
     /**
      * A snapshot of every recorded value in arrival order, empty before the first call.
      *
-     * Later calls to [record] do not change a previously returned list.
+     * Later calls to [record] do not change a previously returned list. Each read copies the
+     * history, so keep the list in a local variable when reading it repeatedly, and prefer
+     * [callCount] or [lastValue] when they are enough.
      */
-    public val values: List<T> get() = recorded.load()
+    public val values: List<T> get() = history.load().toList()
 
     /** The most recently recorded value, or `null` when nothing has been recorded. */
-    public val lastValue: T? get() = recorded.load().lastOrNull()
+    public val lastValue: T? get() = history.load().lastValue
 
     /**
-     * Appends [value] to the call history.
+     * Appends [value] to the call history in constant time.
      *
      * @param value The argument or event to record.
      */
     public fun record(value: T) {
-        recorded.update { it + value }
+        history.update { it.append(value) }
     }
 
     /** Clears the history; pending [waitForCalls] calls observe the new history. */
     public fun reset() {
-        recorded.store(emptyList())
+        history.store(CallHistory())
     }
 
     /**
@@ -61,10 +60,6 @@ public class CallRecorder<T> {
      * @throws IllegalArgumentException when [count] or [timeout] is negative.
      * @throws ObservationTimeout with the last history when the deadline passes.
      */
-    public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<T> {
-        require(count >= 0) { "count must be nonnegative" }
-        return withContext(Dispatchers.Default) {
-            waitUntil(timeout, pollInterval = 1.milliseconds, observe = { values }) { it.size >= count }
-        }
-    }
+    public suspend fun waitForCalls(count: Int, timeout: Duration = 2.seconds): List<T> =
+        awaitCalls(count, timeout) { history.load() }
 }

@@ -41,7 +41,26 @@ class FrameGeometryTest {
         assertTrue(FrameGeometry.contains(first.offset(1f, 0f), first, tolerance = 1f))
         assertFalse(FrameGeometry.contains(first, first, tolerance = Float.NaN))
         assertFalse(FrameGeometry.contains(first, first, tolerance = -1f))
-        assertFalse(FrameGeometry.contains(first, first, tolerance = Float.MAX_VALUE))
+        assertFalse(FrameGeometry.contains(first, first, tolerance = Float.POSITIVE_INFINITY))
+        assertTrue(FrameGeometry.contains(first, first, tolerance = Float.MAX_VALUE))
+    }
+
+    @Test
+    fun containmentToleranceIsInclusiveOnEverySide() {
+        for ((dx, dy) in listOf(-1f to 0f, 1f to 0f, 0f to -1f, 0f to 1f)) {
+            val child = first.offset(dx, dy)
+            assertFalse(FrameGeometry.contains(child, first, tolerance = 0f))
+            assertFalse(FrameGeometry.contains(child, first, tolerance = 0.5f))
+            assertTrue(FrameGeometry.contains(child, first, tolerance = 1f))
+        }
+    }
+
+    @Test
+    fun containmentToleranceSurvivesLargeCoordinates() {
+        val container = Frame(0f, 0f, 16_777_216f, 10f)
+        val child = Frame(0f, 0f, 16_777_218f, 10f)
+        assertFalse(FrameGeometry.contains(child, container, tolerance = 1.5f))
+        assertTrue(FrameGeometry.contains(child, container, tolerance = 2f))
     }
 
     @Test
@@ -51,7 +70,26 @@ class FrameGeometryTest {
         assertFalse(FrameGeometry.horizontallyAligned(first, first.offset(1f, 0f)))
         assertFalse(FrameGeometry.horizontallyAligned(empty, first))
         assertFalse(FrameGeometry.horizontallyAligned(first, first, tolerance = Float.NaN))
-        assertFalse(FrameGeometry.horizontallyAligned(first, first, tolerance = 0f))
+        assertFalse(FrameGeometry.horizontallyAligned(first, first, tolerance = Float.POSITIVE_INFINITY))
+        assertFalse(FrameGeometry.horizontallyAligned(first, first, tolerance = -1f))
+        assertTrue(FrameGeometry.horizontallyAligned(first, first.offset(0.5f, 0f)))
+        assertTrue(FrameGeometry.horizontallyAligned(first, first.offset(-0.5f, 0f)))
+        assertFalse(FrameGeometry.horizontallyAligned(first, first.offset(-1f, 0f)))
+    }
+
+    @Test
+    fun zeroAlignmentToleranceRequiresEqualCenters() {
+        assertTrue(FrameGeometry.horizontallyAligned(first, first, tolerance = 0f))
+        assertTrue(FrameGeometry.horizontallyAligned(first, Frame(2f, 20f, 8f, 30f), tolerance = 0f))
+        assertFalse(FrameGeometry.horizontallyAligned(first, first.offset(0.5f, 0f), tolerance = 0f))
+    }
+
+    @Test
+    fun alignmentKeepsPrecisionAtLargeCoordinates() {
+        val wide = Frame(16_777_216f, 0f, 16_777_218f, 10f)
+        val wider = Frame(16_777_216f, 0f, 16_777_220f, 10f)
+        assertFalse(FrameGeometry.horizontallyAligned(wide, wider))
+        assertTrue(FrameGeometry.horizontallyAligned(wide, wider, tolerance = 1.5f))
     }
 
     @Test
