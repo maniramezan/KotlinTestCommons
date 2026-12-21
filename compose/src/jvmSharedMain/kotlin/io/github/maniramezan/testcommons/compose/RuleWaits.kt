@@ -11,12 +11,16 @@ import kotlin.time.Duration
 /**
  * Waits until a node matching [matcher] is displayed and returns it.
  *
- * The JUnit 4 rule counterpart of [androidx.compose.ui.test.ComposeUiTest.waitUntilDisplayed].
+ * The JUnit 4 rule counterpart of [androidx.compose.ui.test.ComposeUiTest.waitUntilDisplayed]. Unlike
+ * `waitUntilAtLeastOneExists`, this requires the node to be visible on screen, not just present in the
+ * semantics tree. When several nodes match, the first displayed one is returned.
  *
  * @param matcher Selects the node.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeTestRule.waitUntilDisplayed(
     matcher: SemanticsMatcher,
@@ -27,11 +31,13 @@ public fun ComposeTestRule.waitUntilDisplayed(
 }, matcher, timeout, useUnmergedTree)
 
 /**
- * Waits until no node matching [matcher] is displayed.
+ * Waits until no node matching [matcher] is displayed; nodes that exist off screen count as gone.
  *
  * @param matcher Selects the node.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when a node is still displayed.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeTestRule.waitUntilGone(
     matcher: SemanticsMatcher,
@@ -49,6 +55,8 @@ public fun ComposeTestRule.waitUntilGone(
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeTestRule.waitForText(
     text: String,
@@ -65,6 +73,7 @@ public fun ComposeTestRule.waitForText(
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The first displayed node with the tag.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeTestRule.waitForTag(
     tag: String,
@@ -79,6 +88,8 @@ public fun ComposeTestRule.waitForTag(
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
  * @return The displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeTestRule.waitForContentDescription(
     description: String,
@@ -87,11 +98,15 @@ public fun ComposeTestRule.waitForContentDescription(
 ): SemanticsNodeInteraction = waitUntilDisplayed(hasContentDescription(description), timeout, useUnmergedTree)
 
 /**
- * Waits until a node with any of [tags] exists, and returns the first tag found in argument order.
+ * Waits until a node with any of [tags] exists in the unmerged tree, and returns the first tag
+ * found in argument order. Use it when a screen can land in one of several states. Off-screen
+ * nodes count, so follow it with [waitForTag] when the state must also be visible.
  *
  * @param tags The candidate test tags.
  * @param timeout The nonnegative wait budget.
  * @return The tag that appeared.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no node with any of the tags exists in time.
+ * @throws IllegalArgumentException when [tags] is empty or [timeout] is negative.
  */
 public fun ComposeTestRule.waitForAnyTag(
     vararg tags: String,

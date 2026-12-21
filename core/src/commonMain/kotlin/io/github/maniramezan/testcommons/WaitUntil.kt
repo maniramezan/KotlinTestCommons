@@ -26,6 +26,7 @@ import kotlin.time.TimeSource
  * @param observe Reads the state without modifying it.
  * @param matching Returns whether an observation satisfies the condition.
  * @return The first matching observation.
+ * @throws IllegalArgumentException when [timeout] is negative or [pollInterval] is not positive.
  * @throws ObservationTimeout with the last observation when the deadline passes.
  */
 public suspend fun <T> waitUntil(

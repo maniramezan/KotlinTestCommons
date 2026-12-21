@@ -37,6 +37,7 @@ public fun hasResourceEntryName(name: String): Matcher<View> =
  * @param matcher Selects the candidates.
  * @param index The zero-based position among candidates.
  * @return The matcher.
+ * @throws IllegalArgumentException when [index] is negative.
  */
 public fun withIndex(matcher: Matcher<View>, index: Int): Matcher<View> {
     require(index >= 0) { "index must be nonnegative" }

@@ -31,7 +31,7 @@ import kotlin.time.TimeSource
  *
  * For code that uses `delay` directly, prefer `runTest` and its virtual time instead.
  *
- * @param start The wall-clock instant reported before any advance.
+ * @property start The wall-clock instant reported before any advance.
  */
 public class ManualClock(public val start: Instant = Instant.fromEpochMilliseconds(0)) :
     Clock,
@@ -49,13 +49,26 @@ public class ManualClock(public val start: Instant = Instant.fromEpochMillisecon
     /** The number of coroutines currently suspended in [sleep] or [sleepUntil]. */
     public val sleeperCount: Int get() = state.load().sleepers.size
 
-    /** Returns [start] plus the manual time elapsed so far. */
+    /**
+     * Returns the current manual wall-clock time.
+     *
+     * @return [start] plus the manual time elapsed so far.
+     */
     override fun now(): Instant = start + elapsed
 
-    /** Returns the current wall-clock time in epoch milliseconds. */
+    /**
+     * Returns the current manual wall-clock time in epoch milliseconds, for code that takes a
+     * `() -> Long` millisecond source.
+     *
+     * @return [now] in epoch milliseconds.
+     */
     public fun currentTimeMillis(): Long = now().toEpochMilliseconds()
 
-    /** Returns a mark at the current manual time. */
+    /**
+     * Returns a mark at the current manual time.
+     *
+     * @return A mark comparable only with other marks from this clock.
+     */
     override fun markNow(): ComparableTimeMark = ManualTimeMark(this, elapsed)
 
     /**
@@ -95,6 +108,7 @@ public class ManualClock(public val start: Instant = Instant.fromEpochMillisecon
      * Advances manual time and resumes every sleeper whose deadline has been reached.
      *
      * @param duration A nonnegative amount of manual time.
+     * @throws IllegalArgumentException when [duration] is negative.
      */
     public fun advanceBy(duration: Duration) {
         require(!duration.isNegative()) { "ManualClock cannot move backward" }
@@ -117,8 +131,11 @@ public class ManualClock(public val start: Instant = Instant.fromEpochMillisecon
     /**
      * Waits in real time until at least [count] coroutines are sleeping on this clock.
      *
+     * The wait runs on `Dispatchers.Default`, so it is real time even inside `runTest`.
+     *
      * @param count The nonnegative number of sleepers to wait for.
      * @param timeout The real-time observation budget.
+     * @throws IllegalArgumentException when [count] or [timeout] is negative.
      * @throws ObservationTimeout with the last sleeper count when the deadline passes.
      */
     public suspend fun waitForSleepers(count: Int, timeout: Duration = 2.seconds) {

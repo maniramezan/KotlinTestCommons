@@ -36,6 +36,7 @@ import kotlin.time.TimeSource
  * @param timeout The nonnegative real-time budget.
  * @param until Stops observation when it returns `true`; defaults to collecting up to the limit.
  * @return Collected events and the stopping reason.
+ * @throws IllegalArgumentException when [maxCount] or [timeout] is negative.
  */
 public suspend fun <T> observeFlow(
     flow: Flow<T>,

@@ -11,4 +11,7 @@ internal object SampleIds {
     val list = ids.make("catalog", "lessons", "list")
     val reload = ids.make("catalog", "lessons", "reload")
     fun lesson(index: Int): String = ids.make("catalog", "lessons", "item", key = index.toString())
+
+    // Every lesson tag starts with this, so one matcher selects all composed lessons.
+    val lessonPrefix = ids.make("catalog", "lessons", "item") + "."
 }

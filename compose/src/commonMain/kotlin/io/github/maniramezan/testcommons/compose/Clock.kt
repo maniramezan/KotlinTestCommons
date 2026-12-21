@@ -7,6 +7,7 @@ import androidx.compose.ui.test.MainTestClock
  * an animation or effect frame by frame.
  *
  * @param count The nonnegative number of frames to advance.
+ * @throws IllegalArgumentException when [count] is negative.
  */
 public fun MainTestClock.advanceFrames(count: Int) {
     require(count >= 0) { "count must be nonnegative" }

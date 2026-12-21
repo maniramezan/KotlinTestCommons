@@ -43,6 +43,7 @@ dependencies {
     implementation(libs.compose.ui)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(project(":junit"))
+    testImplementation(project(":coroutines"))
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test)
     androidTestImplementation(project(":compose"))

@@ -11,7 +11,7 @@ import io.github.maniramezan.testcommons.Frame
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** The default wait budget for device helpers, in milliseconds. */
+/** The default wait budget for device helpers: five seconds. */
 public val DefaultDeviceTimeout: Duration = 5.seconds
 
 /**
@@ -23,6 +23,7 @@ public val DefaultDeviceTimeout: Duration = 5.seconds
  * @param timeout The nonnegative wait budget for at least one match.
  * @return The unique object.
  * @throws AssertionError when nothing matches in time or more than one object matches.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = DefaultDeviceTimeout): UiObject2 {
     if (wait(Until.hasObject(selector), waitMillis(timeout)) != true) {
@@ -45,6 +46,7 @@ public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = Defau
  * @param text The new contents.
  * @param timeout The nonnegative wait budget for the field to appear.
  * @throws AssertionError when the field is ambiguous, missing, or holds different text afterward.
+ * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.setTextVerified(
     selector: BySelector,

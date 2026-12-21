@@ -34,10 +34,12 @@ public class FixtureDirectory(public val root: File) {
      *
      * @param name A relative file path beneath [root].
      * @return The decoded text.
-     * @throws IOException when the fixture cannot be read.
+     * @throws IllegalArgumentException for an empty, absolute, or escaping path.
+     * @throws IOException when the fixture does not exist, cannot be read, or is not valid UTF-8.
      */
     public fun text(name: String): String = bytes(name).decodeToString(throwOnInvalidSequence = true)
 
+    /** Builds a [FixtureDirectory] from a test's class path resources. */
     public companion object {
         /**
          * Returns a reader for a directory on [owner]'s class path, such as `src/test/resources/fixtures`.

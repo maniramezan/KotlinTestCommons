@@ -5,15 +5,22 @@ Shared test helpers for Kotlin, Android, and Compose Multiplatform. This is the 
 
 | Artifact | Targets | Use it for | Add it to |
 |---|---|---|---|
-| `core` | JVM, Android, iOS, macOS, JS, Wasm | Spies, scripted fakes, a manual clock, async waits, flow observation, layout geometry, automation IDs, temporary files and fixtures. No test-framework imports. | Any test source set; can also ship in tools and apps |
-| `junit` | JVM | `MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit 5). | JVM and Android unit tests |
-| `coroutines` | JVM, Android, iOS, macOS, JS, Wasm | `MainDispatcherFixture` and `runTestWithMain`: swap `Dispatchers.Main` for a test dispatcher from shared `commonTest` code. | Shared `commonTest` and any coroutine tests |
-| `compose` | Android, desktop, iOS | Compose UI test waits, matchers, scrolling, assertions, geometry, a themed rule, device configuration overrides. | Compose UI tests |
+| `core` | JVM, Android, iOS (`iosArm64`, `iosSimulatorArm64`), macOS (`macosArm64`), JS, Wasm (`wasmJs`) | Spies, scripted fakes, a manual clock, async waits, flow observation, layout geometry, automation IDs, temporary files and fixtures (files on JVM and Android only). No test-framework imports. | Any test source set; can also ship in tools and apps |
+| `junit` | JVM | `MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit Jupiter, tested with 6.x). | JVM and Android unit tests |
+| `coroutines` | Same as `core` | `MainDispatcherFixture` and `runTestWithMain`: swap `Dispatchers.Main` for a test dispatcher from shared `commonTest` code. | Shared `commonTest` and any coroutine tests |
+| `compose` | Android, desktop JVM, iOS (`iosArm64`, `iosSimulatorArm64`); no macOS, JS, or Wasm | Compose UI test waits, matchers, scrolling, assertions, geometry, a themed rule, device configuration overrides. | Compose UI tests |
 | `device` | Android | Espresso waits and matchers, UiAutomator snapshots, gestures, verified text entry, launch, diagnostics, device settings. | Instrumented tests |
 
 The library targets JVM 17 bytecode and Android minSdk 26. Built with Kotlin 2.5, AGP 9, and Compose
-Multiplatform 1.13. Building this repository requires JDK 21 and Android SDK 37.1; iOS tests also require
-macOS and Xcode.
+Multiplatform 1.13; consumers need at least the Kotlin, Compose, and coroutines versions in the
+[compatibility matrix](docs/compatibility.md#minimum-consumer-toolchain). Building this repository
+requires JDK 21 and Android SDK 37.1; iOS tests also require macOS and Xcode.
+
+Some artifacts expose their dependencies through `api`: `coroutines` and `junit` bring
+`kotlinx-coroutines-test`, `device` brings JUnit 4 and AndroidX Test, and `compose` brings the Compose
+runtime, `ui`, and `ui-test` (plus `ui-test-junit4` on JVM and Android). `junit` brings neither JUnit 4
+nor Jupiter. The [compatibility matrix](docs/compatibility.md#targets-per-artifact) lists each
+artifact's exact targets and the helpers limited to some of them.
 
 Start with the [runnable sample apps](samples/README.md), the [testing guide](docs/testing-guide.md),
 the [compatibility matrix](docs/compatibility.md), or browse the [API documentation](https://maniramezan.github.io/KotlinTestCommons/).
@@ -55,9 +62,13 @@ client.fetch("a")
 assertEquals(listOf("a"), recorder.values)
 ```
 
+`lastValue` is the newest value or `null`, `callCount` is the number recorded, `reset()` clears the
+history, and `waitForCalls(n)` waits in real time for at least *n* calls.
+
 `ScriptedResponder<Request, Response>` answers call *n* with outcome *n* and records requests. `hold(call)`
-returns an `AsyncGate` that suspends that call so in-flight state can be asserted. Running out throws
-`ScriptedResponder.Exhausted`, never a scripted error:
+returns an `AsyncGate` that suspends that call so in-flight state can be asserted. Calls after the script
+get the optional `fallback` outcome; without one, running out throws `ScriptedResponder.Exhausted`, never
+a scripted error:
 
 ```kotlin
 val responder = ScriptedResponder<String, Int>(listOf(Result.failure(TestError()), Result.success(42)))
@@ -79,7 +90,8 @@ clock.waitForSleepers(1)
 clock.advanceBy(300.milliseconds)
 ```
 
-For code that calls `delay` directly, prefer `runTest` and its virtual time.
+`advanceTo(elapsed)` and `sleepUntil(deadline)` take an absolute time since the clock's `start` instead
+of a relative duration; `advanceTo` rejects a target earlier than the current time. For code that calls `delay` directly, prefer `runTest` and its virtual time.
 
 `waitUntil` polls with a monotonic real-time deadline and throws `ObservationTimeout` with the last value:
 
@@ -94,7 +106,7 @@ another thread. `observeFlow` collects a flow with an event budget and a real-ti
 whether it matched, reached the limit, finished, or timed out. `AsyncGate` is a one-shot signal with a
 `waiterCount` for establishing interleavings.
 
-`MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit 5) install a test dispatcher as
+`MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit Jupiter) install a test dispatcher as
 `Dispatchers.Main` and always restore it. The `junit` artifact does not bring JUnit 4 or Jupiter with it;
 your suite already provides the framework it runs on. With `@ExtendWith(MainDispatcherExtension::class)` the
 dispatcher is injected as a `TestDispatcher` test parameter:
@@ -133,6 +145,11 @@ and accessibility nodes:
 assertReadingOrder(onNodeWithTag("day-1"), onNodeWithTag("day-2"), ReadingDirection.RIGHT_TO_LEFT)
 ```
 
+The checks also work on frames from any source. Build one with `Frame(left, top, right, bottom)` or
+`Frame.fromSize(x, y, width, height)`. `FrameGeometry` offers `isUsable`, `contains`, `overlaps`,
+`horizontallyAligned`, and `horizontalGap`; `ReadingOrder` offers `sharesRow`, `isReadAfter`, and
+`firstAdjacentPair`, which finds two adjacent items, such as consecutive days, on one row.
+
 ## Automation identifiers
 
 `AutomationId` builds the same identifiers on Android and iOS: `<namespace>.<screen>.<region>.<element>[.<key>]`,
@@ -145,11 +162,12 @@ Modifier.testTag(ids.make("home", "feed", "video_card", key = video.id))
 
 ## Temporary files and fixtures
 
-On the JVM and Android, `TemporaryDirectory` creates a uniquely named directory and writes nested files;
-paths escaping it are rejected. Clean up with `remove()` or `use { }`. `FixtureDirectory` reads text or bytes
-from a root folder or a test class's resources. `SnapshotReferenceDirectory` finds an existing reference
-folder for a test class and returns `null` otherwise, so the snapshot library keeps its default.
-`fixtureEnvironment` builds environments without global state.
+These helpers use `java.io` and exist on the JVM and Android only. `TemporaryDirectory` creates a
+uniquely named directory and writes nested files; paths escaping it are rejected. Clean up with
+`remove()` or `use { }`. `FixtureDirectory` reads text or bytes from a root folder or a test class's
+resources. `SnapshotReferenceDirectory` finds an existing reference folder for a test class and returns
+`null` otherwise, so the snapshot library keeps its default. `fixtureEnvironment` builds environments
+without global state.
 
 ## Compose UI tests
 
@@ -175,10 +193,16 @@ require nodes to be displayed:
   finds the one node that takes text among several sharing a tag, such as a search bar's icon and field.
 - Scrolling: `scrollContainer` picks the largest container on an axis; `scrollByViewport` and `scrollToNode`
   use semantics actions, so they work with lazy lists.
-- Assertions: `assertMinimumTouchTarget`, `replaceTextVerified`, `assertReadingOrder`, `assertNoOverlap`,
-  `assertContainedIn`.
+- Assertions: `assertMinimumTouchTarget` (default `MinimumTouchTargetSize`, 48 dp), `replaceTextVerified`,
+  `assertReadingOrder`, `assertNoOverlap`, `assertContainedIn`.
+- Geometry: `frameInRoot()` returns a node's bounds in root pixels as a core `Frame`.
+- Budgets: waits default to `DefaultUiTimeout` (5 seconds); pass `LongUiTimeout` (15 seconds) for
+  network-backed screens or cold starts.
 - `MainTestClock.advanceFrames(n)` steps animations frame by frame. `captureToPng()` returns PNG bytes on
   Android and desktop.
+
+The `ComposeTestRule` overloads and `ThemedComposeRule` exist on JVM and Android only; on iOS, use the
+`ComposeUiTest` overloads inside `runComposeUiTest`.
 
 On Android, `deviceConfiguration` combines locale, layout direction, font scale, dark mode, and size
 overrides:
@@ -194,6 +218,8 @@ DeviceConfigurationOverride(deviceConfiguration(locales = LocaleList("fa-IR"), f
 Espresso:
 
 - `waitUntilDisplayed` and `waitUntilNotDisplayed` keep the main thread running while they wait.
+  `waitForView(matcher, timeout, displayed)` returns the underlying `ViewAction` for
+  `onView(isRoot()).perform(...)`. Device waits default to `DefaultDeviceTimeout` (5 seconds).
 - `hasResourceEntryName` matches views without the app's `R` class.
 - `withIndex` picks one of several matches.
 - `View.containsText` finds text inside `AndroidView` interop.
@@ -201,12 +227,15 @@ Espresso:
 UiAutomator:
 
 - `AccessibilitySnapshot.capture()` reads every window's tree in one pass, including Compose UI, other
-  apps, and system dialogs. `findTapTarget` resolves Compose's split semantics to the clickable node.
+  apps, and system dialogs. Filter its `AccessibilityElement`s with `matches(id, text, containsText)`;
+  `id` also matches a Compose test tag exposed as a resource ID. `findTapTarget` resolves Compose's
+  split semantics to the clickable node.
 - `uniqueObject` fails on ambiguous selectors.
 - `setTextVerified` checks the field's text afterward.
 - `scrollUntilVisible` makes bounded scrolls.
 - `dragWithHold` performs a real long-press drag. `pressBackReliably` dispatches back even when Compose
-  navigation emits no content-change event.
+  navigation emits no content-change event. `isKeyboardVisible()` reads the window list for an input
+  method window.
 - `setAppLocales` and `setAnimationsEnabled` change device settings.
 - `answeringSystemDialog { ... }` runs a step once more when it failed for want of window focus
   behind another app's "isn't responding" dialog, after pressing the dialog's Wait. Espresso sends
@@ -232,6 +261,7 @@ Run these before opening a pull request (CI runs the same checks):
 ./gradlew check
 ./gradlew koverXmlReport && python3 Scripts/check-coverage.py --diff-base origin/main
 ./gradlew :device:connectedAndroidDeviceTest
+python3 Scripts/check-doc-versions.py
 ```
 
 `check` runs every target's tests (including the iOS simulator on macOS), ktlint, the public API check,

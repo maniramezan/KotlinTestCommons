@@ -20,11 +20,14 @@ only way to publish; an ordinary push to `main` cannot publish to Maven Central 
 `feat` selects a minor version; `fix` and `perf` select a patch before 1.0. Other commit types do not
 release and are left out of the notes. Breaking changes select a minor version before 1.0 and a major
 version afterward. Tags are bare SemVer, such as `0.1.1`. To choose a version yourself, add a
-`Release-As: 0.4.0` footer to a commit on `main`; release-please proposes that version in the release PR.
+`Release-As: X.Y.Z` footer, with an unreleased bare SemVer version in place of `X.Y.Z`, to a commit on
+`main`; release-please proposes that version in the release PR.
 
 Never edit `.release-please-manifest.json` or the version pins between `x-release-please` markers by
 hand; the release PR updates both. `python3 Scripts/check-doc-versions.py` fails any PR whose
-documented pins differ from the manifest. Wrap a new documented pin in
+documented pins differ from the manifest, or whose [tested versions](compatibility.md) differ from the
+version catalog and Gradle wrapper; a dependency update changes that table in the same PR. Wrap a new
+documented pin in
 `<!-- x-release-please-start-version -->` and `<!-- x-release-please-end -->` lines and list its file
 under `extra-files` in `release-please-config.json`.
 
@@ -41,8 +44,8 @@ Run the release-script unit tests with:
 python3 -m unittest discover -s Scripts/tests -p 'test_*.py'
 ```
 
-The candidate manifest requires metadata, binaries, sources, and documentation for all 13 publications.
-The consumer verifies a framework-free core runtime, JUnit 4 without Jupiter, consumer-supplied Jupiter,
+The candidate manifest requires metadata, binaries, sources, and documentation for all 24 publications
+listed in `Scripts/verify-release-artifacts.py`. The consumer verifies a framework-free core runtime, JUnit 4 without Jupiter, consumer-supplied Jupiter,
 Android API use, and both iOS compilation variants. It uses Maven coordinates rather than project
 dependencies. Consult the [verification matrix](compatibility.md) for the runtime limits, especially iOS
 Compose UI tests.
