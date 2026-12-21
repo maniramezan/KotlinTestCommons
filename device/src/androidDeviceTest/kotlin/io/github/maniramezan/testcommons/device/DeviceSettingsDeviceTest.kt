@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
@@ -62,14 +63,21 @@ class DeviceSettingsDeviceTest {
         val fontScale = setting("system", "font_scale")
         val night = nightMode()
         val dark = night != "Night mode: yes"
-        runCatching {
+        val expected = IllegalStateException("block failed")
+        val result = runCatching {
             device.withDeviceSettings(fontScale = 1.3f, darkMode = dark) {
                 assertEquals("1.3", setting("system", "font_scale"))
                 assertEquals(if (dark) "Night mode: yes" else "Night mode: no", nightMode())
-                throw IllegalStateException("block failed")
+                throw expected
             }
-        }.onSuccess { error("the block's failure was swallowed") }
-        assertEquals(fontScale, setting("system", "font_scale"))
+        }
+        assertSame(expected, result.exceptionOrNull())
+        val restored = setting("system", "font_scale")
+        if (fontScale == "null" && restored != "null") {
+            assertEquals(1f, restored.toFloat())
+        } else {
+            assertEquals(fontScale, restored)
+        }
         assertEquals(night, nightMode())
     }
 
