@@ -1,6 +1,8 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,7 +23,7 @@ import kotlin.time.Duration
 public fun SemanticsNodeInteractionsProvider.selectedCount(
     candidates: SemanticsMatcher,
     useUnmergedTree: Boolean = false,
-): Int = countNodes(candidates and isSelectedNode, useUnmergedTree)
+): Int = fetchAll(candidates, useUnmergedTree).count { it.isSelected() }
 
 /**
  * Waits until at least one node matches [candidates] and exactly [expected] of the matching nodes are
@@ -35,7 +37,8 @@ public fun SemanticsNodeInteractionsProvider.selectedCount(
  * @param expected How many candidates must be selected; nonnegative.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
- * @throws AssertionError when the count does not reach [expected] in time, or no node matches.
+ * @throws AssertionError when the count does not reach [expected] in time, or no node matches; its cause is the
+ *   underlying `ComposeTimeoutException`.
  * @throws IllegalArgumentException when [expected] or [timeout] is negative.
  */
 public fun ComposeUiTest.assertSelectedCount(
@@ -57,23 +60,25 @@ internal fun awaitSelectedCount(
 ) {
     require(expected >= 0) { "expected must be nonnegative, was $expected" }
     val budget = waitMillis(timeout)
+    var matched = 0
+    var selected = 0
     try {
         waitUntil("$expected node(s) matching ${candidates.description} are selected", budget) {
-            selectedCountReached(
-                candidates = provider.countNodes(candidates, useUnmergedTree),
-                selected = provider.selectedCount(candidates, useUnmergedTree),
-                expected = expected,
-            )
+            val nodes = provider.fetchAll(candidates, useUnmergedTree)
+            matched = nodes.size
+            selected = nodes.count { it.isSelected() }
+            selectedCountReached(candidates = matched, selected = selected, expected = expected)
         }
-    } catch (_: ComposeTimeoutException) {
+    } catch (cause: ComposeTimeoutException) {
         throw AssertionError(
             selectedCountFailure(
                 description = candidates.description,
                 expected = expected,
-                candidates = provider.countNodes(candidates, useUnmergedTree),
-                selected = provider.selectedCount(candidates, useUnmergedTree),
+                candidates = matched,
+                selected = selected,
                 timeoutMillis = budget,
             ),
+            cause,
         )
     }
 }
@@ -96,9 +101,4 @@ internal fun selectedCountFailure(
             "candidates are selected after ${timeoutMillis}ms"
     }
 
-private val isSelectedNode: SemanticsMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
-
-private fun SemanticsNodeInteractionsProvider.countNodes(
-    matcher: SemanticsMatcher,
-    useUnmergedTree: Boolean,
-): Int = onAllNodes(matcher, useUnmergedTree).fetchSemanticsNodes(atLeastOneRootRequired = false).size
+private fun SemanticsNode.isSelected(): Boolean = config.getOrNull(SemanticsProperties.Selected) == true

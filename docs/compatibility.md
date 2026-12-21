@@ -62,7 +62,7 @@ Some helpers exist only on part of an artifact's targets:
 - `core`: `TemporaryDirectory`, `FixtureDirectory`, and `SnapshotReferenceDirectory` use `java.io`
   and exist on JVM and Android only.
 - `compose`: the JUnit 4 `ComposeTestRule` helpers and `ThemedComposeRule` exist on JVM and Android;
-  `captureToPng` on Android and desktop; `deviceConfiguration` on Android only.
+  `captureToPng` and `deviceConfiguration` support all published targets, with extra overrides on Android.
 - `coroutines`: on JS and Wasm, `runTestWithMain` returns a promise that the test function must return.
 
 ## What CI verifies
@@ -84,10 +84,10 @@ Some helpers exist only on part of an artifact's targets:
 | `device` Android | Pure-logic host tests and instrumented tests on API 26, 33, and 35 | Compiles an actual UiAutomator query using the published Android variant |
 
 **The common Compose UI tests run on the iOS simulator in CI.** The waits, matchers and assertions,
-scrolling, and geometry helpers are exercised through `runComposeUiTest` on `iosSimulatorArm64`, using
-the same tests as desktop. Image capture, device configuration overrides, and the JUnit 4 rule helpers
-are JVM or Android only and are not tested on iOS. Neither is anything inside a real iOS app host, such
-as UIKit interop, so an iOS app should still check those workflows in its own test host.
+scrolling, gestures, geometry, image capture, device configuration, and failure diagnostics helpers are
+exercised through `runComposeUiTest` on `iosSimulatorArm64`, using the same tests as desktop. The JUnit 4
+rule helpers are JVM or Android only and are not tested on iOS. Nothing runs inside a real iOS app host,
+such as UIKit interop, so an iOS app should still check those workflows in its own test host.
 
 **JS and Wasm tests run on Node.js only.** Browser runtimes are not tested. Both are single-threaded:
 `observeFlow` drops events that arrive after its timeout, but its timer cannot interrupt synchronous

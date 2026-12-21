@@ -37,15 +37,17 @@ class ScrollingTest {
             assertEquals(onNodeWithTag("feed").fetchSemanticsNode().id, scrollContainer().fetchSemanticsNode().id)
             assertEquals(
                 onNodeWithTag("carousel").fetchSemanticsNode().id,
-                scrollContainer(vertical = false).fetchSemanticsNode().id,
+                scrollContainer(ScrollAxis.HORIZONTAL).fetchSemanticsNode().id,
             )
             onNodeWithText("Row 0").assertIsDisplayed()
             scrollByViewport()
-            waitUntilGone(hasText("Row 0"))
+            waitUntilNotDisplayed(hasText("Row 0"))
             scrollByViewport(forward = false)
             waitUntilDisplayed(hasText("Row 0"))
-            scrollByViewport(vertical = false)
+            scrollByViewport(ScrollAxis.HORIZONTAL)
+            waitUntilNotDisplayed(hasText("Card 0"))
             assertFailsWith<IllegalArgumentException> { scrollByViewport(fraction = 0f) }
+            assertFailsWith<IllegalArgumentException> { scrollByViewport(fraction = 1.5f) }
             scrollToNode(hasText("Row 80")).assertIsDisplayed()
             scrollToNode(hasText("Row 79")).assertIsDisplayed()
             scrollToNode(hasText("Row 2"), container = onNodeWithTag("feed")).assertIsDisplayed()
@@ -56,5 +58,20 @@ class ScrollingTest {
         runComposeUiTest {
             setContent { Column { Box(Modifier.size(10.dp)) } }
             assertFailsWith<IllegalStateException> { scrollContainer() }
+            assertFailsWith<IllegalStateException> { scrollContainer(ScrollAxis.HORIZONTAL) }
+            assertFailsWith<IllegalStateException> { scrollByViewport() }
+        }
+
+    @Test
+    fun scrollingByViewportFindsAndScrollsWithTwoFetches() =
+        runComposeUiTest {
+            setContent {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(100) { BasicText("Row $it", Modifier.height(50.dp)) }
+                }
+            }
+            val provider = FetchCountingProvider(this)
+            assertEquals(2, provider.count { provider.scrollByViewport() })
+            waitUntilNotDisplayed(hasText("Row 0"))
         }
 }

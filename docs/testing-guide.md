@@ -45,8 +45,11 @@ sets of the supported targets instead, such as `jvmTest` and `iosTest`.
 
 Add `compose` only if your shared tests exercise Compose UI. For common UI tests, use
 `androidx.compose.ui.test.v2.runComposeUiTest` and opt in to `androidx.compose.ui.test.ExperimentalTestApi`
-where required. `ComposeTestRule` and `ThemedComposeRule` are available on JVM and Android. Device
-configuration overrides are Android-only; image capture is available on Android and desktop.
+where required. `ComposeTestRule` and `ThemedComposeRule` are available on JVM and Android; in common code,
+theme content with `setThemedContent(theme) { ... }` on `ComposeUiTest`. `deviceConfiguration`, image
+capture, and `withFailureDiagnostics` work on every target; on desktop and iOS, `deviceConfiguration`
+changes Compose's composition locals only, and the Android-only settings such as locales and dark mode come
+from its Android overload.
 
 In an Android KMP library using AGP 9, enable `withHostTest {}` and `withDeviceTest {}` on the Android
 target as needed. Put `junit` in `androidHostTest` and `device` in `androidDeviceTest`, not `commonTest`.
@@ -60,13 +63,12 @@ instrumented tests. AGP 9 provides Kotlin support directly; do not add the Kotli
 The [Android sample build](../samples/android/build.gradle.kts) pins the dependencies in the shared
 version catalog and demonstrates the complete configuration.
 
-Compose tests that use `createComposeRule()` or the default `ThemedComposeRule` need the
-`androidx.compose.ui:ui-test-manifest` artifact in `debugImplementation`. `ThemedComposeRule` defaults
-to the v2 rule, `androidx.compose.ui.test.junit4.v2.createComposeRule()`; pass another rule, such as
-the v1 `androidx.compose.ui.test.junit4.createComposeRule()`, as its `delegate` to change that. Tests using
-`createAndroidComposeRule<YourActivity>()` instead use the app's own activity. Pass that rule as
-`ThemedComposeRule`'s `delegate` only when the activity leaves its content for the test to install;
-an activity that already calls `setContent` should be tested through its existing content.
+Compose tests that use `createComposeRule()` or the default `ThemedComposeRule { ... }` need the
+`androidx.compose.ui:ui-test-manifest` artifact in `debugImplementation`. Tests using
+`createAndroidComposeRule<YourActivity>()` instead use the app's own activity. Pass that rule to
+`ThemedComposeRule(rule) { ... }` only when the activity leaves its content for the test to install;
+an activity that already calls `setContent` should be tested through its existing content. The themed rule
+keeps the wrapped rule's type, so `composeRule.delegate.activity` reaches the activity.
 
 UiAutomator sees Compose test tags when an ancestor enables resource IDs:
 
@@ -164,10 +166,13 @@ predicate takes precedence over the event limit when the final allowed event als
 
 ## Visibility, scrolling, and diagnostics
 
-`waitForTag`, `waitForText`, and `waitUntilDisplayed` require a displayed node. `waitUntilGone` also
-succeeds when matching nodes exist off screen. `waitForAnyTag` intentionally checks existence in the
-unmerged tree and returns the first candidate tag in argument order. Follow it with `waitForTag` if
-the selected state must also be visible.
+Every Compose wait requires a displayed node: one that is placed, has a nonzero size, and is at least
+partly on screen. `waitUntilNotDisplayed` therefore also succeeds when matching nodes still exist off screen.
+`waitForAnyTag` returns the first candidate tag, in argument order, that has a displayed node; a tagged node
+that is composed but scrolled away does not count. Tags on the children of a node that merges its
+descendants, such as the text inside a clickable row, exist only in the unmerged tree, so pass
+`useUnmergedTree = true` to find them. Use `waitUntilAtLeastOneExists` from Compose when presence in the tree
+is enough.
 
 `assertSelectedCount(candidates, expected)` waits, within one budget, until at least one node matches
 `candidates` and exactly `expected` of them report `Selected`. No candidates is a failure even for an

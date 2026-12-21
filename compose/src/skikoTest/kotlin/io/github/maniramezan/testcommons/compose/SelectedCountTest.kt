@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -21,7 +22,9 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class SelectedCountTest {
     private val inGrid = hasAnyAncestor(hasTestTag("grid"))
@@ -63,6 +66,7 @@ class SelectedCountTest {
                     assertSelectedCount(inGrid, expected = 0, timeout = 100.milliseconds)
                 }
             assertContains(failure.message.orEmpty(), "nothing to count")
+            assertIs<ComposeTimeoutException>(failure.cause)
         }
 
     @Test
@@ -106,5 +110,26 @@ class SelectedCountTest {
             assertFailsWith<IllegalArgumentException> {
                 assertSelectedCount(inGrid, expected = 0, timeout = (-1).milliseconds)
             }
+        }
+
+    @Test
+    fun countsAndPollsWithOneFetch() =
+        runComposeUiTest {
+            setContent {
+                Column(Modifier.testTag("grid")) {
+                    Box(Modifier.size(24.dp).semantics { selected = true })
+                    Box(Modifier.size(24.dp).semantics { selected = false })
+                }
+            }
+            val provider = FetchCountingProvider(this)
+            assertEquals(1, provider.count { assertEquals(1, provider.selectedCount(inGrid)) })
+            val poll = SinglePoll()
+            assertEquals(
+                1,
+                provider.count {
+                    awaitSelectedCount(provider, poll.waitUntil, inGrid, 1, 5.seconds, false)
+                },
+            )
+            assertEquals(true, poll.satisfied)
         }
 }

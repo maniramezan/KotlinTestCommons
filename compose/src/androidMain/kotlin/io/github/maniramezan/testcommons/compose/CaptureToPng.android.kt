@@ -7,15 +7,15 @@ import androidx.compose.ui.test.captureToImage
 import java.io.ByteArrayOutputStream
 
 /**
- * Captures the node's pixels as PNG bytes, for attaching to a failure or comparing with a
- * reference outside a snapshot library.
- *
- * Under Robolectric, set `robolectric.pixelCopyRenderMode=hardware` and use native graphics.
+ * Captures the node with Compose's `captureToImage` and encodes it with `Bitmap.compress`.
  *
  * @return The PNG-encoded image.
+ * @throws IllegalStateException when the bitmap cannot be encoded.
  */
-public fun SemanticsNodeInteraction.captureToPng(): ByteArray {
+public actual fun SemanticsNodeInteraction.captureToPng(): ByteArray {
     val output = ByteArrayOutputStream()
-    captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, output)
+    check(captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, output)) {
+        "The capture could not be encoded as PNG"
+    }
     return output.toByteArray()
 }

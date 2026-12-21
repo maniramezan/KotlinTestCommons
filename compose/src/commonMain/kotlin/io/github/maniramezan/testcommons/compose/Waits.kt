@@ -1,5 +1,7 @@
 package io.github.maniramezan.testcommons.compose
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -7,7 +9,6 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -20,8 +21,9 @@ public val LongUiTimeout: Duration = 15.seconds
 /**
  * Waits until a node matching [matcher] is displayed and returns it.
  *
- * Unlike `waitUntilAtLeastOneExists`, this requires the node to be visible on screen, not just
- * present in the semantics tree. When several nodes match, the first displayed one is returned.
+ * Unlike `waitUntilAtLeastOneExists`, this requires the node to be at least partly on screen, not
+ * just present in the semantics tree. When several nodes match, the first displayed one in tree
+ * order is returned, pinned to that node so later changes to other matches cannot redirect it.
  *
  * @param matcher Selects the node.
  * @param timeout The nonnegative wait budget.
@@ -34,25 +36,26 @@ public fun ComposeUiTest.waitUntilDisplayed(
     matcher: SemanticsMatcher,
     timeout: Duration = DefaultUiTimeout,
     useUnmergedTree: Boolean = false,
-): SemanticsNodeInteraction = awaitDisplayed(this, { d, t, c ->
-    waitUntil(d, t, c)
-}, matcher, timeout, useUnmergedTree)
+): SemanticsNodeInteraction = awaitDisplayed(this, { d, t, c -> waitUntil(d, t, c) }, matcher, timeout, useUnmergedTree)
 
 /**
- * Waits until no node matching [matcher] is displayed; nodes that exist off screen count as gone.
+ * Waits until no node matching [matcher] is displayed.
  *
- * @param matcher Selects the node.
+ * A node counts as not displayed when it is absent, unplaced, zero-sized, or entirely off screen,
+ * so a node scrolled out of view passes without leaving the tree.
+ *
+ * @param matcher Selects the nodes.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
- * @throws androidx.compose.ui.test.ComposeTimeoutException when a node is still displayed.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when a matching node is still displayed.
  * @throws IllegalArgumentException when [timeout] is negative.
  */
-public fun ComposeUiTest.waitUntilGone(
+public fun ComposeUiTest.waitUntilNotDisplayed(
     matcher: SemanticsMatcher,
     timeout: Duration = DefaultUiTimeout,
     useUnmergedTree: Boolean = false,
 ) {
-    awaitGone(this, { d, t, c -> waitUntil(d, t, c) }, matcher, timeout, useUnmergedTree)
+    awaitNotDisplayed(this, { d, t, c -> waitUntil(d, t, c) }, matcher, timeout, useUnmergedTree)
 }
 
 /**
@@ -60,18 +63,21 @@ public fun ComposeUiTest.waitUntilGone(
  *
  * @param text The text to find.
  * @param substring Whether a partial match is enough.
+ * @param ignoreCase Whether to ignore case when matching.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
- * @return The displayed node.
+ * @return The first displayed node showing the text.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
  * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitForText(
     text: String,
     substring: Boolean = false,
+    ignoreCase: Boolean = false,
     timeout: Duration = DefaultUiTimeout,
     useUnmergedTree: Boolean = false,
-): SemanticsNodeInteraction = waitUntilDisplayed(hasText(text, substring = substring), timeout, useUnmergedTree)
+): SemanticsNodeInteraction =
+    waitUntilDisplayed(hasText(text, substring = substring, ignoreCase = ignoreCase), timeout, useUnmergedTree)
 
 /**
  * Waits until a node with [tag] is displayed and returns it.
@@ -92,34 +98,47 @@ public fun ComposeUiTest.waitForTag(
 /**
  * Waits until a node with content description [description] is displayed and returns it.
  *
- * @param description The exact content description.
+ * @param description The content description to find.
+ * @param substring Whether a partial match is enough.
+ * @param ignoreCase Whether to ignore case when matching.
  * @param timeout The nonnegative wait budget.
  * @param useUnmergedTree Whether to search the unmerged semantics tree.
- * @return The displayed node.
+ * @return The first displayed node with the description.
  * @throws androidx.compose.ui.test.ComposeTimeoutException when no matching node is displayed in time.
  * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun ComposeUiTest.waitForContentDescription(
     description: String,
+    substring: Boolean = false,
+    ignoreCase: Boolean = false,
     timeout: Duration = DefaultUiTimeout,
     useUnmergedTree: Boolean = false,
-): SemanticsNodeInteraction = waitUntilDisplayed(hasContentDescription(description), timeout, useUnmergedTree)
+): SemanticsNodeInteraction = waitUntilDisplayed(
+    hasContentDescription(description, substring = substring, ignoreCase = ignoreCase),
+    timeout,
+    useUnmergedTree,
+)
 
 /**
- * Waits until a node with any of [tags] exists in the unmerged tree, and returns the first tag
- * found in argument order. Use it when a screen can land in one of several states. Off-screen
- * nodes count, so follow it with [waitForTag] when the state must also be visible.
+ * Waits until a node with any of [tags] is displayed, and returns the first of [tags], in argument
+ * order, that has a displayed node. Use it when a screen can land in one of several states.
  *
- * @param tags The candidate test tags.
+ * Like the other `waitFor` helpers, a node only counts when it is displayed: a tagged node that is
+ * composed but off screen, unplaced, or zero-sized does not end the wait.
+ *
+ * @param tags The candidate test tags; at least one.
  * @param timeout The nonnegative wait budget.
- * @return The tag that appeared.
- * @throws androidx.compose.ui.test.ComposeTimeoutException when no node with any of the tags exists in time.
+ * @param useUnmergedTree Whether to search the unmerged semantics tree. Tags on children of a node
+ *   that merges its descendants are only visible in the unmerged tree.
+ * @return The first tag, in argument order, with a displayed node.
+ * @throws androidx.compose.ui.test.ComposeTimeoutException when no tagged node is displayed in time.
  * @throws IllegalArgumentException when [tags] is empty or [timeout] is negative.
  */
 public fun ComposeUiTest.waitForAnyTag(
     vararg tags: String,
     timeout: Duration = DefaultUiTimeout,
-): String = awaitAnyTag(this, { d, t, c -> waitUntil(d, t, c) }, tags.toList(), timeout)
+    useUnmergedTree: Boolean = false,
+): String = awaitAnyTag(this, { d, t, c -> waitUntil(d, t, c) }, tags.toList(), timeout, useUnmergedTree)
 
 internal typealias WaitUntil = (String, Long, () -> Boolean) -> Unit
 
@@ -138,14 +157,14 @@ internal fun awaitDisplayed(
     return checkNotNull(displayed)
 }
 
-internal fun awaitGone(
+internal fun awaitNotDisplayed(
     provider: SemanticsNodeInteractionsProvider,
     waitUntil: WaitUntil,
     matcher: SemanticsMatcher,
     timeout: Duration,
     useUnmergedTree: Boolean,
 ) {
-    waitUntil("${matcher.description} is gone", waitMillis(timeout)) {
+    waitUntil("${matcher.description} is not displayed", waitMillis(timeout)) {
         provider.firstDisplayed(matcher, useUnmergedTree) == null
     }
 }
@@ -155,13 +174,19 @@ internal fun awaitAnyTag(
     waitUntil: WaitUntil,
     tags: List<String>,
     timeout: Duration,
+    useUnmergedTree: Boolean,
 ): String {
     require(tags.isNotEmpty()) { "Pass at least one tag" }
+    val candidates = tags.toSet()
+    val anyTag = SemanticsMatcher("TestTag is any of $tags") {
+        it.config.getOrNull(SemanticsProperties.TestTag) in candidates
+    }
     var found: String? = null
-    waitUntil("any of $tags exists", waitMillis(timeout)) {
-        found = tags.firstOrNull { tag ->
-            provider.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        }
+    waitUntil("any of $tags is displayed", waitMillis(timeout)) {
+        val shown = provider.fetchAll(anyTag, useUnmergedTree)
+            .filter { it.isVisibleOnScreen() }
+            .mapNotNullTo(HashSet()) { it.config.getOrNull(SemanticsProperties.TestTag) }
+        found = tags.firstOrNull { it in shown }
         found != null
     }
     return checkNotNull(found)
@@ -176,10 +201,6 @@ private fun SemanticsNodeInteractionsProvider.firstDisplayed(
     matcher: SemanticsMatcher,
     useUnmergedTree: Boolean,
 ): SemanticsNodeInteraction? {
-    val nodes = onAllNodes(matcher, useUnmergedTree)
-    val ids = nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).map { it.id }
-    return ids.firstNotNullOfOrNull { id ->
-        val pinned = onNode(SemanticsMatcher("node id=$id") { it.id == id }, useUnmergedTree)
-        if (pinned.isDisplayed()) pinned else null
-    }
+    val node = fetchAll(matcher, useUnmergedTree).firstOrNull { it.isVisibleOnScreen() } ?: return null
+    return onPinnedNode(node.id, useUnmergedTree)
 }
