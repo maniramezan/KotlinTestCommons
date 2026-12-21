@@ -1,8 +1,10 @@
 package io.github.maniramezan.testcommons.device
 
 import org.junit.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class AccessibilityElementTest {
@@ -30,5 +32,30 @@ class AccessibilityElementTest {
         assertTrue(save.matches(containsText = "Sa"))
         assertFalse(save.matches(containsText = "Cancel"))
         assertFalse(save.matches(id = "save", text = "Cancel"))
+    }
+
+    @Test
+    fun equalityComparesTheNodesOwnValuesButNotItsAncestor() {
+        val container = element(text = "Container", isClickable = true)
+        val other = element(text = "Other", isClickable = true)
+        val label = element(text = "Save", depth = 2, clickableAncestor = container)
+        val sameLabel = element(text = "Save", depth = 2, clickableAncestor = other)
+        assertEquals(label, sameLabel)
+        assertEquals(label.hashCode(), sameLabel.hashCode())
+        assertEquals(label, label)
+        assertNotEquals(label, element(text = "Save", depth = 3, clickableAncestor = container))
+        assertNotEquals(label, element(text = "Save", depth = 2, isClickable = true))
+        assertNotEquals<Any>(label, "Save")
+    }
+
+    @Test
+    fun toStringNamesTheAncestorWithoutWalkingUpTheTree() {
+        var ancestor = element(text = "Root", isClickable = true)
+        repeat(50) { ancestor = element(text = "Level $it", isClickable = true, clickableAncestor = ancestor) }
+        val description = element(text = "Leaf", clickableAncestor = ancestor).toString()
+        assertContains(description, "text=Leaf")
+        assertContains(description, "clickableAncestor=android.view.View@")
+        assertFalse("Level 48" in description)
+        assertContains(element().toString(), "clickableAncestor=null")
     }
 }
