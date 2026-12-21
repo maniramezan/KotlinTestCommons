@@ -12,7 +12,7 @@ in this table differs from the [version catalog](../gradle/libs.versions.toml) o
 |---|---|
 | Kotlin | 2.5.0 |
 | Android Gradle Plugin | 9.5.3 |
-| Gradle wrapper | 9.9.3 |
+| Gradle wrapper | 9.9.4 |
 | kotlinx.coroutines | 1.11.0 |
 | Compose Multiplatform | 1.13.0 |
 | AndroidX Compose test manifest | 1.13.0 |

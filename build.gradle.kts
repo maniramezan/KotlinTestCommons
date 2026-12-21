@@ -1,4 +1,7 @@
 plugins {
+    // Convention plugins from build-logic, loaded here so every module shares one plugin classpath.
+    id("testcommons.multiplatform-library") apply false
+    id("testcommons.jvm-library") apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.android.multiplatform.library) apply false
@@ -43,7 +46,7 @@ allprojects {
     }
 }
 
-val stageRelease by tasks.registering {
+val stageRelease = tasks.register("stageRelease") {
     group = "verification"
     description = "Stages every published variant in a file Maven repository for independent consumer verification."
 }
