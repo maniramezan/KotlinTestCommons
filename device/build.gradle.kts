@@ -1,28 +1,15 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
-
 plugins {
     // Android-only, but built as a KMP library so KGP's ABI validation covers it like the other modules.
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.multiplatform.library)
+    id("testcommons.multiplatform-library")
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.kover)
 }
 
 kotlin {
     explicitApi()
 
-    @OptIn(ExperimentalAbiValidation::class)
-    abiValidation()
-
     android {
         namespace = "io.github.maniramezan.testcommons.device"
-        compileSdk {
-            version = release(37) { minorApiLevel = 1 }
-        }
-        minSdk = 26
-        compilerOptions.jvmTarget = JvmTarget.JVM_17
         withHostTest {
             isIncludeAndroidResources = true
         }
@@ -65,14 +52,8 @@ tasks.withType<Test>().matching { it.name == "testAndroidHostTest" }.configureEa
     )
 }
 
-kover {
-    reports {
-        verify {
-            rule {
-                // UiAutomator and Espresso code runs only on a device; the floor covers the
-                // pure logic extracted into internal functions. Floors only go up.
-                minBound(30)
-            }
-        }
-    }
+coverage {
+    // UiAutomator and Espresso code runs only on a device; the floor covers the pure logic
+    // extracted into internal functions. Floors only go up.
+    minBound(30)
 }

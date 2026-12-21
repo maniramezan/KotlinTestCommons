@@ -15,10 +15,11 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    # macOS runs the iOS simulator tests of the multiplatform modules.
-    runs-on: macos-26
-    timeout-minutes: 60
+  portable:
+    # Everything that does not need Xcode: JVM, Android host, JS, and Wasm tests, ktlint, Android
+    # lint, coverage, and docs. Gradle skips the Apple test tasks here; the apple job runs them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -28,9 +29,8 @@ jobs:
           distribution: temurin
           # Keep in sync with release.yml and gradle/gradle-daemon-jvm.properties.
           java-version: '21'
-      # Kotlin/Native downloads LLVM and builds Compose and Skiko link caches under ~/.konan on every
-      # run; restoring them takes the iOS test link off the critical path.
-      - name: Restore the Kotlin/Native toolchain and link caches
+      # The public API check and Dokka need the Kotlin/Native toolchain for the Apple source sets.
+      - name: Restore the Kotlin/Native toolchain
         uses: actions/cache@v6.1.0
         with:
           path: ~/.konan
@@ -39,7 +39,7 @@ jobs:
             konan-${{ runner.os }}-
       - uses: gradle/actions/setup-gradle@v6.5.0
 
-      # Tests on every target, ktlint, the public API check, and per-module coverage floors.
+      # Tests on every non-Apple target, ktlint, the public API check, and per-module coverage floors.
       - name: Check
         run: ./gradlew check koverXmlReport dokkaGenerate :samples:android:assembleDebug :samples:android:assembleDebugAndroidTest
 
@@ -49,17 +49,11 @@ jobs:
       - name: Documentation pins match the release-please manifest
         run: python3 Scripts/check-doc-versions.py
 
-      - name: Verify an independently resolved release candidate
-        env:
-          CANDIDATE_VERSION: 0.0.0-verification-${{ github.sha }}
-        run: |
-          ./gradlew stageRelease -PVERSION_NAME="$CANDIDATE_VERSION" -PRELEASE_SIGNING_ENABLED=false --no-configuration-cache
-          python3 Scripts/verify-release-artifacts.py --version "$CANDIDATE_VERSION" --staging-repository build/release-staging --manifest build/release-manifest.json
-          ./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion="$CANDIDATE_VERSION" -PtestCommonsRepository="$GITHUB_WORKSPACE/build/release-staging"
-
       - name: Changed-line coverage
         if: github.event_name == 'pull_request'
-        run: python3 Scripts/check-coverage.py --diff-base origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 Scripts/check-coverage.py --diff-base "origin/$BASE_REF"
 
       - name: Upload API docs for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -72,8 +66,66 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: reports
+          name: reports-portable
           path: '**/build/reports/**'
+
+  apple:
+    # The iOS simulator and macOS tests need Xcode, and release.yml stages and publishes from macOS,
+    # so the candidate and its consumers are verified on the same host.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Kotlin/Native downloads LLVM and builds Compose and Skiko link caches under ~/.konan on every
+      # run; restoring them takes the iOS test link off the critical path.
+      - name: Restore the Kotlin/Native toolchain and link caches
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-
+      - uses: gradle/actions/setup-gradle@v6.5.0
+
+      # Unqualified task names run in every module that has the target. The public API check runs again
+      # here because only macOS is guaranteed to build every Apple klib rather than infer its dump.
+      - name: Apple tests and public API check
+        run: ./gradlew --continue iosSimulatorArm64Test macosArm64Test checkKotlinAbi
+
+      - name: Verify an independently resolved release candidate
+        env:
+          CANDIDATE_VERSION: 0.0.0-verification-${{ github.sha }}
+        run: |
+          ./gradlew stageRelease -PVERSION_NAME="$CANDIDATE_VERSION" -PRELEASE_SIGNING_ENABLED=false --no-configuration-cache
+          python3 Scripts/verify-release-artifacts.py --version "$CANDIDATE_VERSION" --staging-repository build/release-staging --manifest build/release-manifest.json
+          ./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion="$CANDIDATE_VERSION" -PtestCommonsRepository="$GITHUB_WORKSPACE/build/release-staging"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: reports-apple
+          path: '**/build/reports/**'
+
+  verify:
+    # One stable check name for branch protection. always() makes it fail, rather than be skipped,
+    # when a job it needs fails, because a skipped required check counts as passing.
+    needs: [portable, apple, device]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to succeed
+        env:
+          PORTABLE: ${{ needs.portable.result }}
+          APPLE: ${{ needs.apple.result }}
+          DEVICE: ${{ needs.device.result }}
+        run: |
+          echo "portable: $PORTABLE, apple: $APPLE, device: $DEVICE"
+          [ "$PORTABLE" = success ] && [ "$APPLE" = success ] && [ "$DEVICE" = success ]
 
   device:
     # UiAutomator and Espresso helpers need a real device; run them on an emulator.

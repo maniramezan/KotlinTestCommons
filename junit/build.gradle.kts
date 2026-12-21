@@ -1,11 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    id("testcommons.jvm-library")
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.kover)
 }
 
 java {
@@ -15,9 +13,6 @@ java {
 
 kotlin {
     explicitApi()
-
-    @OptIn(ExperimentalAbiValidation::class)
-    abiValidation()
 
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -44,12 +39,6 @@ tasks.test {
     useJUnitPlatform()
 }
 
-kover {
-    reports {
-        verify {
-            rule {
-                minBound(100)
-            }
-        }
-    }
+coverage {
+    minBound(100)
 }
