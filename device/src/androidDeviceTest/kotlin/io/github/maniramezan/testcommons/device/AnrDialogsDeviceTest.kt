@@ -26,4 +26,11 @@ class AnrDialogsDeviceTest {
         assertEquals(1, runs)
         assertEquals("ok", retryingAfterAnrDialog { "ok" })
     }
+
+    @Test
+    fun theWatcherSeesNoDialogWhenNoneIsOnScreen() {
+        val watcher = AnrDialogWatcher()
+        assertFalse(watcher.isVisible())
+        assertFalse(watcher.scope().clickWait())
+    }
 }

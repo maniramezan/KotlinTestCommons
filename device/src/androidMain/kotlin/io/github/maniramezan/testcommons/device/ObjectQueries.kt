@@ -1,5 +1,6 @@
 package io.github.maniramezan.testcommons.device
 
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
@@ -7,6 +8,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import androidx.test.uiautomator.onElements
 import io.github.maniramezan.testcommons.Frame
 import kotlin.time.Duration
 
@@ -24,10 +26,42 @@ import kotlin.time.Duration
  */
 public fun UiDevice.uniqueObject(selector: BySelector, timeout: Duration = DefaultDeviceTimeout): UiObject2 {
     val matches = wait(Until.findObjects(selector), waitMillis(timeout)).orEmpty()
-    if (matches.isEmpty()) throw AssertionError("No object matches $selector after $timeout")
+    return requireUnique(matches, "matching $selector", timeout, ::describe)
+}
+
+/**
+ * Waits for exactly one accessibility node satisfying [predicate] and returns it, like
+ * UiAutomator's `onElement` but failing when more than one node matches.
+ *
+ * Every window is searched, so the node may belong to another app or a system dialog. Each check
+ * is a single search that collects every match.
+ *
+ * ```kotlin
+ * device.uniqueElement { textAsString() == "Save" && isClickable }.click()
+ * ```
+ *
+ * @param timeout The nonnegative wait budget for at least one match.
+ * @param predicate Selects the node.
+ * @return The unique node.
+ * @throws IllegalArgumentException when [timeout] is negative.
+ * @throws AssertionError when nothing matches in time or more than one node matches.
+ */
+public fun UiDevice.uniqueElement(
+    timeout: Duration = DefaultDeviceTimeout,
+    predicate: AccessibilityNodeInfo.() -> Boolean,
+): UiObject2 {
+    val matches = onElements(timeoutMs = waitMillis(timeout), block = predicate)
+    return requireUnique(matches, "the predicate", timeout, ::describe)
+}
+
+/**
+ * Returns the single item of [matches], or fails naming the [subject] searched for: none after
+ * [timeout], or each match described by [describe].
+ */
+internal fun <T> requireUnique(matches: List<T>, subject: String, timeout: Duration, describe: (T) -> String): T {
+    if (matches.isEmpty()) throw AssertionError("Nothing matches $subject after $timeout")
     return matches.singleOrNull() ?: throw AssertionError(
-        "Expected one object matching $selector but found ${matches.size}: " +
-            matches.joinToString { describe(it) },
+        "Expected one match for $subject but found ${matches.size}: " + matches.joinToString(transform = describe),
     )
 }
 
@@ -54,6 +88,7 @@ public fun UiDevice.waitUntilGone(selector: BySelector, timeout: Duration = Defa
  * @param selector Selects one editable field.
  * @param text The new contents.
  * @param timeout The nonnegative wait budget for the field to appear.
+ * @throws IllegalArgumentException when [timeout] is negative.
  * @throws AssertionError when the field is ambiguous, missing, or holds different text afterward.
  */
 public fun UiDevice.setTextVerified(

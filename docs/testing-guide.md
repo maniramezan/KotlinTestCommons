@@ -195,6 +195,17 @@ test APK. Reports and per-test logcat from connected tests are also uploaded by 
 verification can detect a changed mask, but cannot prove the underlying secret; assert the resulting
 app behavior when the exact value matters.
 
+## Runtime permissions
+
+Use `grantPermissions` before launching an activity when the permission is a prerequisite.
+To test the prompt itself, trigger the request and check the result of
+`device.answerPermissionDialog(allow = true)`. Verify the resulting app behavior separately.
+A customized permission controller may use different button IDs.
+
+Permission changes persist across tests. Revoking a permission can kill the target process,
+including instrumentation running inside it. Use `revokePermissions` from a separate process
+when preparing a fresh launch.
+
 ## Device settings
 
 `DeviceSettingsRule` and `UiDevice.withDeviceSettings` change global device settings: animation scales,

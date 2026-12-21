@@ -4,7 +4,9 @@ import android.content.pm.PackageManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -40,14 +42,14 @@ private val anrTitle: BySelector get() = By.res("android", "alertTitle")
  * not affected.
  *
  * Only Wait is pressed, never Close app. A crash dialog has no Wait and is left alone. So is the
- * dialog of [appPackage] itself, recognized by its app label or a distinctive part of its package id
- * in the title, because that hang belongs to the app under test. Looking for the dialog waits for
- * the device to be idle first, as every UiAutomator query does. A dialog that stays up after a press
- * is pressed once more.
+ * dialog of [appPackage] itself, recognized by its app label, its package id, or a distinctive part
+ * of that id in the title, because that hang belongs to the app under test. Each dialog is judged by
+ * the title of its own window. Looking for the dialog waits for the device to be idle first, as
+ * every UiAutomator query does. A dialog that stays up after a press is pressed once more.
  *
  * @param appPackage The package of the app under test; the instrumentation's target by default.
  * @param timeout The nonnegative time the dialog gets to close after each press.
- * @return Whether a dialog was answered and has closed.
+ * @return Whether another app's dialog was on screen and has closed.
  * @throws IllegalArgumentException when [timeout] is negative.
  */
 public fun UiDevice.dismissAnrDialog(
@@ -55,15 +57,12 @@ public fun UiDevice.dismissAnrDialog(
     timeout: Duration = DialogCloseTimeout,
 ): Boolean {
     val closeMillis = waitMillis(timeout)
-    val label = appLabel(appPackage)
-    repeat(MAX_PRESSES) { press ->
-        val wait = findObject(anrWaitButton) ?: return press > 0
-        val title = findObject(anrTitle)?.text ?: return false
-        if (dialogTitleNamesApp(title, appPackage, label)) return false
-        wait.click()
-        if (wait(Until.gone(anrWaitButton), closeMillis) == true) return true
-    }
-    return false
+    val label = lazy(LazyThreadSafetyMode.NONE) { appLabel(appPackage) }
+    return answerAnrDialog(
+        find = { otherAppAnrWaitButton(appPackage) { label.value } },
+        press = { button -> button.clickIfPresent() },
+        closed = { wait(Until.gone(anrWaitButton), closeMillis) == true },
+    )
 }
 
 /**
@@ -74,7 +73,8 @@ public fun UiDevice.dismissAnrDialog(
  * waits for window focus before it sends any event, so that attempt sent nothing and running it
  * again cannot repeat an action. Any other failure is rethrown unchanged without looking for a
  * dialog. Espresso gives up on focus after about 10 seconds, which is what a covered step costs
- * before it is answered.
+ * before it is answered. For UiAutomator steps in a `uiAutomator { }` test, register
+ * [AnrDialogWatcher] instead.
  *
  * The default [appPackage] suits a test that instruments the app it drives. A test module that
  * drives another app should pass that app's package, or the app's own dialog may be answered.
@@ -93,6 +93,55 @@ public fun <T> retryingAfterAnrDialog(
     step = step,
 )
 
+/** A Wait button of an "isn't responding" dialog on screen, with the [title] of the dialog it belongs to. */
+internal class AnrDialog<B : Any>(val title: String?, val waitButton: B)
+
+/**
+ * Returns the Wait button of an "isn't responding" dialog on screen that belongs to an app other
+ * than [appPackage]; `null` when there is none. [label] supplies the label of [appPackage] and is
+ * read only when a dialog is on screen.
+ */
+internal fun UiDevice.otherAppAnrWaitButton(appPackage: String, label: () -> String?): UiObject2? =
+    otherAppWaitButton(anrDialogs(), appPackage, label)
+
+/**
+ * Returns the Wait button of the first of [dialogs] that belongs to an app other than [appPackage],
+ * whose label [label] supplies; `null` when every dialog has no title or a title that names the app.
+ */
+internal fun <B : Any> otherAppWaitButton(
+    dialogs: List<AnrDialog<B>>,
+    appPackage: String,
+    label: () -> String?,
+): B? =
+    dialogs.firstOrNull { dialog ->
+        val title = dialog.title
+        title != null && !dialogTitleNamesApp(title, appPackage, label())
+    }?.waitButton
+
+/**
+ * Presses the Wait button that [find] returns until [closed] reports the dialog gone, at most
+ * [MAX_PRESSES] times.
+ *
+ * @return Whether a button was found and its dialog has closed.
+ */
+internal fun <B : Any> answerAnrDialog(find: () -> B?, press: (B) -> Unit, closed: () -> Boolean): Boolean {
+    repeat(MAX_PRESSES) { presses ->
+        val button = find() ?: return presses > 0
+        press(button)
+        if (closed()) return true
+    }
+    return false
+}
+
+/** Clicks this object, and returns whether it was still on screen to be clicked. */
+internal fun UiObject2.clickIfPresent(): Boolean =
+    try {
+        click()
+        true
+    } catch (_: StaleObjectException) {
+        false
+    }
+
 @Suppress("TooGenericExceptionCaught")
 internal fun <T> retryingAfterAnswer(answer: () -> Boolean, step: () -> T): T {
     try {
@@ -109,7 +158,8 @@ internal fun <T> retryingAfterAnswer(answer: () -> Boolean, step: () -> T): T {
         try {
             return step()
         } catch (retryFailure: Throwable) {
-            retryFailure.addSuppressed(failure)
+            // A step may rethrow the same instance, which cannot suppress itself.
+            if (retryFailure !== failure) retryFailure.addSuppressed(failure)
             throw retryFailure
         }
     }
@@ -135,12 +185,30 @@ internal fun appLabel(appPackage: String): String? {
 }
 
 /**
- * Whether [title] names the app: it contains the app's [label], or a distinctive part of its
- * [packageName] ("Exampleapp isn't responding" for `com.exampleapp.android.qa`).
+ * Whether [title] names the app: it contains the app's [label], its [packageName], which the system
+ * shows for a process without a label, or a distinctive part of that id ("Exampleapp isn't
+ * responding" for `com.exampleapp.android.qa`).
  */
 internal fun dialogTitleNamesApp(title: String, packageName: String, label: String?): Boolean {
     val lowered = title.lowercase()
     if (!label.isNullOrBlank() && lowered.contains(label.lowercase())) return true
-    return packageName.lowercase().split('.')
+    val loweredPackage = packageName.lowercase()
+    if (loweredPackage.isNotBlank() && lowered.contains(loweredPackage)) return true
+    return loweredPackage.split('.')
         .any { it.length > 3 && it !in genericPackageParts && lowered.contains(it) }
 }
+
+/**
+ * Every "isn't responding" dialog on screen: each Wait button with the title found in its own
+ * window, so a title in another window, such as a dialog of the app under test, is never taken for
+ * it. A button that leaves the screen while it is read is skipped.
+ */
+private fun UiDevice.anrDialogs(): List<AnrDialog<UiObject2>> =
+    findObjects(anrWaitButton).mapNotNull { button ->
+        try {
+            val windowRoot = generateSequence(button) { it.parent }.last()
+            AnrDialog(windowRoot.findObject(anrTitle)?.text, button)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }

@@ -245,6 +245,12 @@ UiAutomator:
 
 Device settings:
 
+- `IdlingResourceRule` registers Espresso resources for a test and preserves existing registrations.
+- `waitForNotification`, `waitUntilNotificationGone`, and `clearNotifications` operate on the target
+  app only. Use UiAutomator’s `openNotification()` to interact with the shade.
+- Use `grantPermissions` for setup and `answerPermissionDialog` to exercise the system prompt.
+  Revoking permissions can terminate the target process.
+- Register `AnrDialogWatcher` with UiAutomator’s `watchFor` to handle ANR dialogs during a search.
 - `DeviceSettingsRule` turns animations off for each test by default, and can also switch dark mode, scale
   fonts, or rotate to landscape. `UiDevice.withDeviceSettings(...) { ... }` does the same around a block.
   Both record each value first and write it back afterward, deleting settings that were unset, even when

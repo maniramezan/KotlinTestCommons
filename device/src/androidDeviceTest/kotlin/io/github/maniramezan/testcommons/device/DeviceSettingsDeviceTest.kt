@@ -82,12 +82,16 @@ class DeviceSettingsDeviceTest {
             device.displayWidth > device.displayHeight
         }
         assertTrue(inLandscape)
-        assertEquals(accelerometer, setting("system", "accelerometer_rotation"))
-        assertEquals(userRotation, setting("system", "user_rotation"))
         val deadline = SystemClock.uptimeMillis() + 5_000
-        while (device.displayRotation != rotation && SystemClock.uptimeMillis() < deadline) {
+        fun restored(): Boolean =
+            device.displayRotation == rotation &&
+                setting("system", "accelerometer_rotation") == accelerometer &&
+                setting("system", "user_rotation") == userRotation
+        while (!restored() && SystemClock.uptimeMillis() < deadline) {
             SystemClock.sleep(100)
         }
+        assertEquals(accelerometer, setting("system", "accelerometer_rotation"))
+        assertEquals(userRotation, setting("system", "user_rotation"))
         assertEquals(rotation, device.displayRotation)
     }
 }

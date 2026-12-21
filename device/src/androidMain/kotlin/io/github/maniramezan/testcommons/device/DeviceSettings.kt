@@ -3,7 +3,8 @@ package io.github.maniramezan.testcommons.device
 import android.os.Build
 import androidx.test.uiautomator.UiDevice
 
-private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
+/** A valid application package name, safe to pass to a shell command. */
+internal val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 private val LANGUAGE_TAG = Regex("^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$")
 private val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 private val NUMERIC_SETTING = Regex("^-?[0-9]+(\\.[0-9]+)?$")
@@ -94,9 +95,22 @@ internal class RequestedDeviceSettings(
     }
 }
 
+private fun UiDevice.settingsRunner(): ShellRunner = ShellRunner { command ->
+    if (command.startsWith("settings put system user_rotation ") || command == "settings delete system user_rotation") {
+        try {
+            unfreezeRotation()
+        } finally {
+            executeShellCommand(command)
+        }
+        ""
+    } else {
+        executeShellCommand(command)
+    }
+}
+
 /** Applies [requested] on this device and returns the commands that restore what it replaced. */
 internal fun UiDevice.applyDeviceSettings(requested: RequestedDeviceSettings): List<String> =
-    applyDeviceSettings(requested, ShellRunner(::executeShellCommand)) { landscape ->
+    applyDeviceSettings(requested, settingsRunner()) { landscape ->
         if (landscape) setOrientationLandscape() else setOrientationPortrait()
     }
 
@@ -105,7 +119,7 @@ internal fun UiDevice.applyDeviceSettings(requested: RequestedDeviceSettings): L
  * restore failure is added to [failure] when there is one, and thrown otherwise.
  */
 internal fun UiDevice.restoreDeviceSettings(commands: List<String>, failure: Throwable?) {
-    restoreDeviceSettings(commands, ShellRunner(::executeShellCommand), failure)
+    restoreDeviceSettings(commands, settingsRunner(), failure)
     waitForIdle()
 }
 

@@ -33,6 +33,19 @@ public final class io/github/maniramezan/testcommons/device/AccessibilitySnapsho
 	public static synthetic fun capture$default (Lio/github/maniramezan/testcommons/device/AccessibilitySnapshot;Ljava/lang/String;ILandroid/app/UiAutomation;ILjava/lang/Object;)Ljava/util/List;
 }
 
+public final class io/github/maniramezan/testcommons/device/AnrDialogWatcher : androidx/test/uiautomator/watcher/ScopedUiWatcher {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun isVisible ()Z
+	public fun scope ()Lio/github/maniramezan/testcommons/device/AnrDialogWatcher$Scope;
+	public synthetic fun scope ()Ljava/lang/Object;
+}
+
+public final class io/github/maniramezan/testcommons/device/AnrDialogWatcher$Scope {
+	public final fun clickWait ()Z
+}
+
 public final class io/github/maniramezan/testcommons/device/AnrDialogsKt {
 	public static final fun dismissAnrDialog-SxA4cEA (Landroidx/test/uiautomator/UiDevice;Ljava/lang/String;J)Z
 	public static synthetic fun dismissAnrDialog-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;Ljava/lang/String;JILjava/lang/Object;)Z
@@ -73,6 +86,10 @@ public final class io/github/maniramezan/testcommons/device/GesturesKt {
 	public static synthetic fun pressBackReliably$default (Landroidx/test/uiautomator/UiDevice;Landroid/app/UiAutomation;ILjava/lang/Object;)Z
 }
 
+public final class io/github/maniramezan/testcommons/device/IdlingResourceRule : org/junit/rules/ExternalResource {
+	public fun <init> ([Landroidx/test/espresso/IdlingResource;)V
+}
+
 public class io/github/maniramezan/testcommons/device/InstrumentationArgsRunner : androidx/test/runner/AndroidJUnitRunner {
 	public fun <init> (Ljava/util/Set;)V
 	public fun onCreate (Landroid/os/Bundle;)V
@@ -89,15 +106,37 @@ public final class io/github/maniramezan/testcommons/device/LaunchKt {
 	public static synthetic fun launchTargetApp$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/test/core/app/ActivityScenario;
 }
 
+public final class io/github/maniramezan/testcommons/device/NotificationsKt {
+	public static final fun clearNotifications-LRDsOJo (J)V
+	public static synthetic fun clearNotifications-LRDsOJo$default (JILjava/lang/Object;)V
+	public static final fun getText (Landroid/service/notification/StatusBarNotification;)Ljava/lang/String;
+	public static final fun getTitle (Landroid/service/notification/StatusBarNotification;)Ljava/lang/String;
+	public static final fun waitForNotification-NqJ4yvY (JJLkotlin/jvm/functions/Function1;)Landroid/service/notification/StatusBarNotification;
+	public static synthetic fun waitForNotification-NqJ4yvY$default (JJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroid/service/notification/StatusBarNotification;
+	public static final fun waitUntilNotificationGone-NqJ4yvY (JJLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun waitUntilNotificationGone-NqJ4yvY$default (JJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
 public final class io/github/maniramezan/testcommons/device/ObjectQueriesKt {
 	public static final fun scrollUntilVisible (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;Landroidx/test/uiautomator/BySelector;Landroidx/test/uiautomator/Direction;I)Landroidx/test/uiautomator/UiObject2;
 	public static synthetic fun scrollUntilVisible$default (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;Landroidx/test/uiautomator/BySelector;Landroidx/test/uiautomator/Direction;IILjava/lang/Object;)Landroidx/test/uiautomator/UiObject2;
 	public static final fun setTextVerified-Wn2Vu4Y (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;Ljava/lang/String;J)V
 	public static synthetic fun setTextVerified-Wn2Vu4Y$default (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;Ljava/lang/String;JILjava/lang/Object;)V
+	public static final fun uniqueElement-8Mi8wO0 (Landroidx/test/uiautomator/UiDevice;JLkotlin/jvm/functions/Function1;)Landroidx/test/uiautomator/UiObject2;
+	public static synthetic fun uniqueElement-8Mi8wO0$default (Landroidx/test/uiautomator/UiDevice;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/test/uiautomator/UiObject2;
 	public static final fun uniqueObject-SxA4cEA (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;J)Landroidx/test/uiautomator/UiObject2;
 	public static synthetic fun uniqueObject-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;JILjava/lang/Object;)Landroidx/test/uiautomator/UiObject2;
 	public static final fun waitUntilGone-SxA4cEA (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;J)V
 	public static synthetic fun waitUntilGone-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;Landroidx/test/uiautomator/BySelector;JILjava/lang/Object;)V
+}
+
+public final class io/github/maniramezan/testcommons/device/PermissionsKt {
+	public static final fun answerPermissionDialog-SxA4cEA (Landroidx/test/uiautomator/UiDevice;ZJ)Z
+	public static synthetic fun answerPermissionDialog-SxA4cEA$default (Landroidx/test/uiautomator/UiDevice;ZJILjava/lang/Object;)Z
+	public static final fun grantPermissions ([Ljava/lang/String;Ljava/lang/String;Landroid/app/UiAutomation;)V
+	public static synthetic fun grantPermissions$default ([Ljava/lang/String;Ljava/lang/String;Landroid/app/UiAutomation;ILjava/lang/Object;)V
+	public static final fun revokePermissions ([Ljava/lang/String;Ljava/lang/String;Landroid/app/UiAutomation;)V
+	public static synthetic fun revokePermissions$default ([Ljava/lang/String;Ljava/lang/String;Landroid/app/UiAutomation;ILjava/lang/Object;)V
 }
 
 public final class io/github/maniramezan/testcommons/device/TapTargetKt {
