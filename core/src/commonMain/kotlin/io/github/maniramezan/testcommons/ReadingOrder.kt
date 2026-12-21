@@ -7,25 +7,27 @@ import kotlin.math.abs
  * tests, and device drivers.
  *
  * Rows are compared by vertical center with an exclusive tolerance. Horizontal order compares
- * centers and does not require frames to be disjoint. Unusable frames and nonpositive or
- * nonfinite tolerances never match.
+ * centers and does not require frames to be disjoint. Unusable frames and negative or
+ * nonfinite tolerances never match. A zero tolerance requires equal vertical centers.
  */
 public object ReadingOrder {
     /** The default row tolerance: one unit of the frames' coordinate space. */
     public const val DEFAULT_ROW_TOLERANCE: Float = 1f
 
     /**
-     * Returns whether two frames' vertical centers differ by less than [tolerance].
+     * Returns whether two frames' vertical centers are equal or differ by less than [tolerance].
      *
      * @param first One frame.
      * @param second The other frame.
-     * @param tolerance A finite, positive, exclusive tolerance.
+     * @param tolerance A finite, nonnegative tolerance, exclusive above zero.
      * @return `true` when both frames are usable and on the same row.
      */
     public fun sharesRow(first: Frame, second: Frame, tolerance: Float = DEFAULT_ROW_TOLERANCE): Boolean {
-        if (!tolerance.isFinite() || tolerance <= 0) return false
+        if (!tolerance.isFinite() || tolerance < 0) return false
         if (!FrameGeometry.isUsable(first) || !FrameGeometry.isUsable(second)) return false
-        return abs(first.centerY - second.centerY) < tolerance
+        val firstCenter = (first.top.toDouble() + first.bottom) / 2
+        val secondCenter = (second.top.toDouble() + second.bottom) / 2
+        return firstCenter == secondCenter || abs(firstCenter - secondCenter) < tolerance
     }
 
     /**

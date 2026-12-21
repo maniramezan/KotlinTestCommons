@@ -34,10 +34,25 @@ class CallRecorderTest {
         runTest {
             val recorder = CallRecorder<Int>()
             withContext(Dispatchers.Default) {
-                List(8) { worker -> launch { repeat(250) { recorder.record(worker) } } }
+                List(8) { worker -> launch { repeat(250) { recorder.record(worker * 250 + it) } } }
             }
             assertEquals(2000, recorder.callCount)
+            val callsByWorker = recorder.values.groupBy { it / 250 }
+            repeat(8) { worker -> assertEquals(List(250) { worker * 250 + it }, callsByWorker[worker]) }
         }
+
+    @Test
+    fun resetKeepsEarlierSnapshotsAndStartsANewHistory() {
+        val recorder = CallRecorder<String>()
+        recorder.record("a")
+        val snapshot = recorder.values
+        recorder.reset()
+        assertEquals(emptyList(), recorder.values)
+        assertNull(recorder.lastValue)
+        recorder.record("b")
+        assertEquals(listOf("a"), snapshot)
+        assertEquals(listOf("b"), recorder.values)
+    }
 
     @Test
     fun waitsForCallsFromAnotherThread() =

@@ -2,6 +2,7 @@ package io.github.maniramezan.testcommons
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -34,6 +35,37 @@ class ScriptedResponderTest {
             assertEquals(1, assertFailsWith<ScriptedResponder.Exhausted> { responder.respond(Unit) }.callIndex)
             val withFallback = ScriptedResponder<Unit, Int>(emptyList(), fallback = Result.success(7))
             assertEquals(7, withFallback.respond(Unit))
+        }
+
+    @Test
+    fun fallbackAnswersEveryCallAfterTheScript() =
+        runTest {
+            val outcomes = listOf(Result.success(1), Result.success(2))
+            val repeating = ScriptedResponder<Int, Int>(outcomes, fallback = outcomes.last())
+            assertEquals(listOf(1, 2, 2, 2), List(4) { repeating.respond(it) })
+            val failing = ScriptedResponder<Int, Int>(emptyList(), fallback = Result.failure(TestError()))
+            repeat(2) { call -> assertFailsWith<TestError> { failing.respond(call) } }
+            assertEquals(listOf(0, 1), failing.requests)
+        }
+
+    @Test
+    fun exhaustedCallsAreRecorded() =
+        runTest {
+            val responder = ScriptedResponder<String, Int>(emptyList())
+            assertFailsWith<ScriptedResponder.Exhausted> { responder.respond("extra") }
+            assertEquals(listOf("extra"), responder.requests)
+        }
+
+    @Test
+    fun concurrentCallsEachReceiveTheOutcomeOfTheirArrivalIndex() =
+        runTest {
+            val responder = ScriptedResponder<Int, Int>(List(400) { Result.success(it) })
+            val answers = withContext(Dispatchers.Default) {
+                List(400) { request -> async { request to responder.respond(request) } }.awaitAll()
+            }
+            val requests = responder.requests
+            assertEquals(400, requests.size)
+            answers.forEach { (request, index) -> assertEquals(request, requests[index]) }
         }
 
     @Test
