@@ -39,7 +39,7 @@ jobs:
 
       # A PAT, not GITHUB_TOKEN, so CI runs on the release PR. While a merged release PR is still
       # untagged, release-please leaves the PR alone until the tag job below finishes.
-      - uses: googleapis/release-please-action@v5.0.3
+      - uses: googleapis/release-please-action@v5.0.4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           target-branch: main
@@ -236,7 +236,7 @@ jobs:
     steps:
       # Tags the merged release PR, creates its GitHub Release from the PR's notes, marks the PR
       # tagged, and then opens the next release PR if releasable commits are already waiting.
-      - uses: googleapis/release-please-action@v5.0.3
+      - uses: googleapis/release-please-action@v5.0.4
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
