@@ -49,13 +49,14 @@ class TemporaryDirectoryTest {
     fun rejectsEscapingPathsAndInvalidPrefixes() {
         val directory = TemporaryDirectory()
         try {
-            for (name in listOf("", "../outside", "/absolute", "a/../../outside")) {
+            for (name in listOf("", ".", "a/..", "../outside", "/absolute", "a/../../outside")) {
                 assertFailsWith<IllegalArgumentException> { directory.write(byteArrayOf(), name) }
+                assertFailsWith<IllegalArgumentException> { directory.write("", name) }
             }
         } finally {
             directory.remove()
         }
-        for (prefix in listOf("", "a/b", ".", "..")) {
+        for (prefix in listOf("", "a/b", "a\\b", ".", "..", "a\u0000b")) {
             assertFailsWith<IllegalArgumentException> { TemporaryDirectory(prefix = prefix) }
         }
     }

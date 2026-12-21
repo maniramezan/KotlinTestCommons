@@ -2,11 +2,12 @@ package io.github.maniramezan.testcommons.device
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class CollectTest {
+class AccessibilitySnapshotTest {
     private class FakeNode(
         val text: String,
         val clickable: Boolean = false,
@@ -56,16 +57,12 @@ class CollectTest {
     }
 
     @Test
-    fun findTapTargetPrefersClickableMatchesThenAncestors() {
-        val button = element(text = "Container", isClickable = true)
-        val label = element(text = "Save", clickableAncestor = button)
-        val plain = element(text = "Plain")
-        val clickable = element(text = "Direct", isClickable = true, clickableAncestor = button)
-        val elements = listOf(button, label, plain, clickable)
-        assertSame(button, findTapTarget(elements) { it.matches(text = "Save") })
-        assertSame(plain, findTapTarget(elements) { it.matches(text = "Plain") })
-        assertSame(clickable, findTapTarget(elements) { it.matches(text = "Direct") })
-        assertNull(findTapTarget(elements) { it.matches(text = "Missing") })
-        assertNull(findTapTarget(elements + label) { it.matches(text = "Save") })
+    fun readsOnlyTheRequestedPackagesWindows() {
+        assertTrue(rootBelongsTo(null, null))
+        assertTrue(rootBelongsTo("a", ""))
+        assertTrue(rootBelongsTo("a", " "))
+        assertTrue(rootBelongsTo("a", "a"))
+        assertFalse(rootBelongsTo("a", "b"))
+        assertFalse(rootBelongsTo(null, "a"))
     }
 }

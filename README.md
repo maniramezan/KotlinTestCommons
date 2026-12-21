@@ -224,11 +224,13 @@ DeviceConfigurationOverride(deviceConfiguration(locales = LocaleList("fa-IR"), f
 
 ## Instrumented tests
 
+The `device` artifact keeps JUnit 4 as an API dependency, unlike `junit`: `AndroidJUnitRunner` runs every
+instrumented test on it, and the rules below extend it.
+
 Espresso:
 
-- `waitUntilDisplayed` and `waitUntilNotDisplayed` keep the main thread running while they wait.
-  `waitForView(matcher, timeout, displayed)` returns the underlying `ViewAction` for
-  `onView(isRoot()).perform(...)`. Device waits default to `DefaultDeviceTimeout` (5 seconds).
+- `waitUntilDisplayed` and `waitUntilGone` keep the main thread running while they wait, check every
+  `pollInterval` (50 ms by default), and check once more at the deadline.
 - `hasResourceEntryName` matches views without the app's `R` class.
 - `withIndex` picks one of several matches.
 - `View.containsText` finds text inside `AndroidView` interop.
@@ -236,25 +238,45 @@ Espresso:
 UiAutomator:
 
 - `AccessibilitySnapshot.capture()` reads every window's tree in one pass, including Compose UI, other
-  apps, and system dialogs. Filter its `AccessibilityElement`s with `matches(id, text, containsText)`;
-  `id` also matches a Compose test tag exposed as a resource ID. `findTapTarget` resolves Compose's
-  split semantics to the clickable node.
-- `uniqueObject` fails on ambiguous selectors.
+  apps, and system dialogs. `findTapTarget` resolves Compose's split semantics to the clickable node, and
+  `UiDevice.tap(element)` taps it.
+- `uniqueObject` fails on ambiguous selectors. `waitUntilGone(selector)` waits until nothing matches.
 - `setTextVerified` checks the field's text afterward.
 - `scrollUntilVisible` makes bounded scrolls.
-- `dragWithHold` performs a real long-press drag. `pressBackReliably` dispatches back even when Compose
-  navigation emits no content-change event. `isKeyboardVisible()` reads the window list for an input
-  method window.
-- `setAppLocales` and `setAnimationsEnabled` change device settings.
-- `answeringSystemDialog { ... }` runs a step once more when it failed for want of window focus
+- `dragWithHold` performs a real long-press drag, holding for 1.5 times the device's long-press timeout by
+  default. `pressBackReliably` dispatches back even when Compose
+  navigation emits no content-change event.
+- `retryingAfterAnrDialog { ... }` runs a step once more when it failed for want of window focus
   behind another app's "isn't responding" dialog, after pressing the dialog's Wait. Espresso sends
   nothing before it has focus, so the retry never repeats an action; other failures are rethrown
   without looking for a dialog. It never presses Close app, never answers a crash dialog, and leaves
-  the app under test's own dialog alone. `answerSystemDialog` presses Wait on its own.
+  the app under test's own dialog alone. `dismissAnrDialog` presses Wait on its own.
+
+Device settings:
+
+- `IdlingResourceRule` registers Espresso resources for a test and preserves existing registrations.
+- `waitForNotification`, `waitUntilNotificationGone`, and `clearNotifications` operate on the target
+  app only. Use UiAutomator’s `openNotification()` to interact with the shade.
+- Use `grantPermissions` for setup and `answerPermissionDialog` to exercise the system prompt.
+  Revoking permissions can terminate the target process.
+- Register `AnrDialogWatcher` with UiAutomator’s `watchFor` to handle ANR dialogs during a search.
+- `DeviceSettingsRule` turns animations off for each test by default, and can also switch dark mode, scale
+  fonts, or rotate to landscape. `UiDevice.withDeviceSettings(...) { ... }` does the same around a block.
+  Both record each value first and write it back afterward, deleting settings that were unset, even when
+  the test fails:
+
+  ```kotlin
+  @get:Rule val settings = DeviceSettingsRule(darkMode = true, fontScale = 1.3f)
+  ```
+
+- `setAppLocales` sets an app's languages on Android 13+. The setting outlives the test, so pass an empty
+  list in a `finally` block or `@After` method to restore the system locale.
 
 Launching and runners:
 
-- `launchTargetApp()` and `UiDevice.launchPackage(...)` start an app in a fresh task.
+- `launchTargetApp { ... }` starts the instrumented app in a fresh task; the block can add extras to the
+  launch intent. `launchDeepLink(uri)` opens a link in the app. To start an app the test does not
+  instrument, use UiAutomator's `uiAutomator { startApp(packageName) }`.
 - Subclass `InstrumentationArgsRunner` with an explicit set of argument names to copy `-e` arguments
   to system properties, then configure that subclass as the runner. `instrumentationArgument(name)`
   reads an argument directly.

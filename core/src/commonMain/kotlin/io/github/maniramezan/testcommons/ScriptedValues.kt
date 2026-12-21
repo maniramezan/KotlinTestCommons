@@ -17,16 +17,20 @@ import kotlin.concurrent.atomics.fetchAndIncrement
  * @param exhaustion The behavior after the last value; defaults to failing.
  */
 public class ScriptedValues<T>(values: List<T>, private val exhaustion: Exhaustion<T> = Exhaustion.Fail) {
-    /** Behavior after every supplied value has been consumed. */
+    /**
+     * Behavior after every supplied value has been consumed.
+     *
+     * [ScriptedResponder] offers the same choices through its `fallback` parameter.
+     */
     public sealed interface Exhaustion<out T> {
-        /** Throw [ScriptedValues.Exhausted]. */
+        /** Throw [ScriptedValues.Exhausted] on every later call. */
         public data object Fail : Exhaustion<Nothing>
 
         /** Repeat the last supplied value; an empty script throws [ScriptedValues.Exhausted]. */
         public data object RepeatLast : Exhaustion<Nothing>
 
         /**
-         * Return [value] for every later call.
+         * Return [value] for every later call, including the first call of an empty script.
          *
          * @property value The fallback value.
          */

@@ -50,18 +50,22 @@ public class FixtureDirectory(public val root: File) {
          * rather than resources, so keep fixtures in a named folder.
          *
          * @param owner A class loaded from the test resources' class path entry.
-         * @param directory The nonempty resource directory, relative to the class path root.
+         * @param directory The nonempty resource directory, relative to the class path root. Leading
+         *   and trailing slashes are ignored, and `.` and `..` segments are resolved first.
          * @return The reader.
-         * @throws IllegalArgumentException when [directory] names the class path root.
+         * @throws IllegalArgumentException when [directory] names the class path root or escapes it.
          * @throws FileNotFoundException when the directory is not on the class path as a folder.
          */
         public fun fromResources(owner: Class<*>, directory: String): FixtureDirectory {
-            val path = directory.trim('/')
+            val path = File(directory.trim('/')).normalize().invariantSeparatorsPath
             require(path.isNotEmpty()) { "directory must name a resource folder, not the class path root" }
+            require(path != ".." && !path.startsWith("../")) { "directory must not escape the class path root" }
             val url = owner.classLoader?.getResource(path)
                 ?: throw FileNotFoundException("Resource directory '$path' is not on the class path")
             if (url.protocol != "file") throw FileNotFoundException("Resource directory '$path' is not a folder: $url")
-            return FixtureDirectory(File(url.toURI()))
+            val root = File(url.toURI())
+            if (!root.isDirectory) throw FileNotFoundException("Resource directory '$path' is not a folder: $url")
+            return FixtureDirectory(root)
         }
     }
 }

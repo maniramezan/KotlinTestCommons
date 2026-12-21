@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -20,15 +21,17 @@ private const val MOVE_INTERVAL_MILLIS = 10L
  * over [duration], settles for [settle], and releases.
  *
  * `UiDevice.drag` and `swipe` start moving immediately, which reads as a fling; a hold is what
- * puts reorderable lists and drag-and-drop targets into their drag state. When an event is
- * rejected the gesture is cancelled, so the pointer is never left pressed.
+ * puts reorderable lists and drag-and-drop targets into their drag state. The default hold is one
+ * and a half times the device's long-press timeout, which follows the "Touch & hold delay"
+ * accessibility setting: 600 ms with stock settings, before the 500 ms move and 200 ms settle.
+ * When an event is rejected the gesture is cancelled, so the pointer is never left pressed.
  *
  * @param fromX The start x coordinate, in screen pixels.
  * @param fromY The start y coordinate, in screen pixels.
  * @param toX The end x coordinate, in screen pixels.
  * @param toY The end y coordinate, in screen pixels.
  * @param duration The time spent moving.
- * @param hold The time held at the origin before moving.
+ * @param hold The time held at the origin before moving; it must exceed the long-press timeout.
  * @param settle The pause at the destination before release, so drop targets register the drag's end.
  * @param uiAutomation The automation connection that injects events.
  * @return `true` when every event was injected.
@@ -40,7 +43,7 @@ public fun UiDevice.dragWithHold(
     toX: Int,
     toY: Int,
     duration: Duration = 500.milliseconds,
-    hold: Duration = 600.milliseconds,
+    hold: Duration = dragHold(ViewConfiguration.getLongPressTimeout()),
     settle: Duration = 200.milliseconds,
     uiAutomation: UiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation,
 ): Boolean {
@@ -125,6 +128,9 @@ public fun UiDevice.isKeyboardVisible(
 /** Returns whether any of the [windowTypes] is an input method window. */
 internal fun hasInputMethodWindow(windowTypes: List<Int>): Boolean =
     windowTypes.any { it == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+
+/** Returns the hold that starts a drag on a device whose long-press timeout is [longPressTimeoutMillis]. */
+internal fun dragHold(longPressTimeoutMillis: Int): Duration = (longPressTimeoutMillis * 3L / 2).milliseconds
 
 /** Returns the number of move events for a drag lasting [durationMillis]; at least one. */
 internal fun moveSteps(durationMillis: Long): Int = (durationMillis / MOVE_INTERVAL_MILLIS).toInt().coerceAtLeast(1)

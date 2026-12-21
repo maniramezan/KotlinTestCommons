@@ -35,7 +35,8 @@ import java.util.UUID
  * ```
  *
  * @param prefix An optional label placed before the unique name, such as a test name, to identify
- *   leftover directories. It must be nonempty and must not contain a path separator.
+ *   leftover directories. It must be nonempty, must not contain `/` or `\` on any platform, and
+ *   must not be `.` or `..`.
  * @param parent The directory to create it in; defaults to `java.io.tmpdir`.
  * @throws IllegalArgumentException for an unusable prefix.
  * @throws IOException when the directory cannot be created.
@@ -82,6 +83,8 @@ public class TemporaryDirectory(
      * @param text The contents to write.
      * @param name A relative path; paths escaping the directory are rejected.
      * @return The new file.
+     * @throws IllegalArgumentException for an empty, absolute, or escaping path.
+     * @throws IOException when the file cannot be written.
      */
     public fun write(text: String, name: String): File = write(text.encodeToByteArray(), name)
 

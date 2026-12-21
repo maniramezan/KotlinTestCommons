@@ -182,17 +182,47 @@ the tree holds them, so pick a matcher that names the selectable items, such as
 
 For an item that has not yet been composed in a lazy list, use `scrollToNode`. Pass an explicit
 container when several lists could contain the target. UiAutomator's `scrollUntilVisible` checks
-before scrolling and after every attempt, including the final attempt. A false scroll result can mean
+before scrolling and after every attempt, including the final attempt. It resolves the container once
+and keeps it for every attempt, looking it up again only after it goes stale; without an explicit
+container it scrolls the scrollable node with the largest visible area. A false scroll result can mean
 no accessibility event arrived; the helper continues within its attempt budget. A nonpositive budget
 performs a lookup without scrolling. An explicit missing container ends the search.
 Gestures use a 20% inset from container edges so small screens do not send a return scroll into system
 bars or app chrome.
+
+The Espresso `waitUntilDisplayed` and `waitUntilGone` require a displayed view in the same way: a
+matching view that is hidden or scrolled out of its window counts as gone. UiAutomator's
+`waitUntilGone(selector)` instead waits until no node matches at all.
 
 `DiagnosticsOnFailureRule` saves a screenshot and hierarchy in the instrumentation package's external
 files directory, under `test-diagnostics/<TestClass>/`. Pull that directory before uninstalling the
 test APK. Reports and per-test logcat from connected tests are also uploaded by CI. Password replacement
 verification can detect a changed mask, but cannot prove the underlying secret; assert the resulting
 app behavior when the exact value matters.
+
+## Runtime permissions
+
+Use `grantPermissions` before launching an activity when the permission is a prerequisite.
+To test the prompt itself, trigger the request and check the result of
+`device.answerPermissionDialog(allow = true)`. Verify the resulting app behavior separately.
+A customized permission controller may use different button IDs.
+
+Permission changes persist across tests. Revoking a permission can kill the target process,
+including instrumentation running inside it. Use `revokePermissions` from a separate process
+when preparing a fresh launch.
+
+## Device settings
+
+`DeviceSettingsRule` and `UiDevice.withDeviceSettings` change global device settings: animation scales,
+night mode (`cmd uimode night`), font scale, and rotation. Before changing a setting they read its value,
+and afterward they write that value back or delete a setting that was unset, even when the test fails.
+A restore failure after a failed test is reported along with the test's own failure. A test process that
+dies mid-test cannot restore anything, so a crashed run can leave the device changed. Switching night
+mode or font scale recreates activities that do not handle the configuration change; apply the rule
+before launching the activity under test. Rotating to landscape freezes rotation until it is restored.
+
+Per-app locales from `setAppLocales` are not part of the rule. They persist across app restarts and
+test runs until an empty list restores the system locale.
 
 ## Troubleshooting
 
@@ -207,8 +237,8 @@ deterministically without a real-time budget.
 JUnit 4 as `compileOnly`. Add `junit:junit` to the test classpath; an Android app usually has it already.
 
 **Espresso fails with `RootViewWithoutFocusException`.** Another app's "isn't responding" dialog has
-taken window focus. Wrap the step in `answeringSystemDialog { ... }`, which presses the dialog's Wait
-and runs the step once more; `UiDevice.answerSystemDialog(appPackage)` only presses Wait. Neither answers
+taken window focus. Wrap the step in `retryingAfterAnrDialog { ... }`, which presses the dialog's Wait
+and runs the step once more; `UiDevice.dismissAnrDialog(appPackage)` only presses Wait. Neither answers
 a crash dialog or the app under test's own dialog.
 
 **`createComposeRule()` or `ThemedComposeRule` cannot start an activity on Android.** The rule hosts
