@@ -21,6 +21,17 @@ allprojects {
     version = libraryVersion
 }
 
+val testToolResolutions = mapOf(
+    "serialize-javascript" to "7.1.5",
+    "**/mocha/glob" to "13.0.7",
+    "**/mocha/minimatch" to "11.0.21",
+    "**/mocha/glob/minimatch" to "11.0.21",
+    "cross-spawn" to "7.1.2",
+    "diff" to "8.0.4",
+).map { (name, version) ->
+    org.jetbrains.kotlin.gradle.targets.js.yarn.YarnResolution(name).apply { include(version) }
+}
+
 val ktlintVersion = libs.versions.ktlint.get()
 
 // settings.gradle.kts declares the Node.js, Yarn, and Binaryen download repositories, so the
@@ -33,7 +44,10 @@ allprojects {
         the<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec>().downloadBaseUrl.set(null as String?)
     }
     plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
-        the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec>().downloadBaseUrl.set(null as String?)
+        the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec>().apply {
+            downloadBaseUrl.set(null as String?)
+            resolutions.addAll(testToolResolutions)
+        }
     }
     plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin> {
         the<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec>().downloadBaseUrl.set(null as String?)
