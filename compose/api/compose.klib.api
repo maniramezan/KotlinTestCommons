@@ -1,5 +1,5 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64]
+// Targets: [iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -15,6 +15,15 @@ final enum class io.github.maniramezan.testcommons.compose/ScrollAxis : kotlin/E
 
     final fun valueOf(kotlin/String): io.github.maniramezan.testcommons.compose/ScrollAxis // io.github.maniramezan.testcommons.compose/ScrollAxis.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<io.github.maniramezan.testcommons.compose/ScrollAxis> // io.github.maniramezan.testcommons.compose/ScrollAxis.values|values#static(){}[0]
+}
+
+final class io.github.maniramezan.testcommons.compose/GoldenTolerance { // io.github.maniramezan.testcommons.compose/GoldenTolerance|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Double = ...) // io.github.maniramezan.testcommons.compose/GoldenTolerance.<init>|<init>(kotlin.Int;kotlin.Double){}[0]
+
+    final val maxChannelDifference // io.github.maniramezan.testcommons.compose/GoldenTolerance.maxChannelDifference|{}maxChannelDifference[0]
+        final fun <get-maxChannelDifference>(): kotlin/Int // io.github.maniramezan.testcommons.compose/GoldenTolerance.maxChannelDifference.<get-maxChannelDifference>|<get-maxChannelDifference>(){}[0]
+    final val maxDifferentPixelRatio // io.github.maniramezan.testcommons.compose/GoldenTolerance.maxDifferentPixelRatio|{}maxDifferentPixelRatio[0]
+        final fun <get-maxDifferentPixelRatio>(): kotlin/Double // io.github.maniramezan.testcommons.compose/GoldenTolerance.maxDifferentPixelRatio.<get-maxDifferentPixelRatio>|<get-maxDifferentPixelRatio>(){}[0]
 }
 
 final class io.github.maniramezan.testcommons.compose/UiFailureReport { // io.github.maniramezan.testcommons.compose/UiFailureReport|null[0]
@@ -34,8 +43,10 @@ final val io.github.maniramezan.testcommons.compose/LongUiTimeout // io.github.m
     final fun <get-LongUiTimeout>(): kotlin.time/Duration // io.github.maniramezan.testcommons.compose/LongUiTimeout.<get-LongUiTimeout>|<get-LongUiTimeout>(){}[0]
 final val io.github.maniramezan.testcommons.compose/MinimumTouchTargetSize // io.github.maniramezan.testcommons.compose/MinimumTouchTargetSize|{}MinimumTouchTargetSize[0]
     final fun <get-MinimumTouchTargetSize>(): androidx.compose.ui.unit/Dp // io.github.maniramezan.testcommons.compose/MinimumTouchTargetSize.<get-MinimumTouchTargetSize>|<get-MinimumTouchTargetSize>(){}[0]
+final val io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop // io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop|#static{}io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop[0]
 final val io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop // io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop|#static{}io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop[0]
 
+final fun (androidx.compose.ui.graphics/ImageBitmap).io.github.maniramezan.testcommons.compose/assertMatchesGolden(androidx.compose.ui.graphics/ImageBitmap, io.github.maniramezan.testcommons.compose/GoldenTolerance = ...) // io.github.maniramezan.testcommons.compose/assertMatchesGolden|assertMatchesGolden@androidx.compose.ui.graphics.ImageBitmap(androidx.compose.ui.graphics.ImageBitmap;io.github.maniramezan.testcommons.compose.GoldenTolerance){}[0]
 final fun (androidx.compose.ui.test/ComposeUiTest).io.github.maniramezan.testcommons.compose/assertSelectedCount(androidx.compose.ui.test/SemanticsMatcher, kotlin/Int, kotlin.time/Duration = ..., kotlin/Boolean = ...) // io.github.maniramezan.testcommons.compose/assertSelectedCount|assertSelectedCount@androidx.compose.ui.test.ComposeUiTest(androidx.compose.ui.test.SemanticsMatcher;kotlin.Int;kotlin.time.Duration;kotlin.Boolean){}[0]
 final fun (androidx.compose.ui.test/ComposeUiTest).io.github.maniramezan.testcommons.compose/setThemedContent(kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // io.github.maniramezan.testcommons.compose/setThemedContent|setThemedContent@androidx.compose.ui.test.ComposeUiTest(kotlin.Function3<kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 final fun (androidx.compose.ui.test/ComposeUiTest).io.github.maniramezan.testcommons.compose/waitForAnyTag(kotlin/Array<out kotlin/String>..., kotlin.time/Duration = ..., kotlin/Boolean = ...): kotlin/String // io.github.maniramezan.testcommons.compose/waitForAnyTag|waitForAnyTag@androidx.compose.ui.test.ComposeUiTest(kotlin.Array<out|kotlin.String>...;kotlin.time.Duration;kotlin.Boolean){}[0]
@@ -67,4 +78,5 @@ final fun io.github.maniramezan.testcommons.compose/deviceConfiguration(androidx
 final fun io.github.maniramezan.testcommons.compose/hasError(kotlin/String? = ...): androidx.compose.ui.test/SemanticsMatcher // io.github.maniramezan.testcommons.compose/hasError|hasError(kotlin.String?){}[0]
 final fun io.github.maniramezan.testcommons.compose/hasRole(androidx.compose.ui.semantics/Role): androidx.compose.ui.test/SemanticsMatcher // io.github.maniramezan.testcommons.compose/hasRole|hasRole(androidx.compose.ui.semantics.Role){}[0]
 final fun io.github.maniramezan.testcommons.compose/hasTestTagStartingWith(kotlin/String): androidx.compose.ui.test/SemanticsMatcher // io.github.maniramezan.testcommons.compose/hasTestTagStartingWith|hasTestTagStartingWith(kotlin.String){}[0]
+final fun io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop_getter(): kotlin/Int // io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop_getter|io_github_maniramezan_testcommons_compose_GoldenTolerance$stableprop_getter(){}[0]
 final fun io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop_getter(): kotlin/Int // io.github.maniramezan.testcommons.compose/io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop_getter|io_github_maniramezan_testcommons_compose_UiFailureReport$stableprop_getter(){}[0]

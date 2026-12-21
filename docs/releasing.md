@@ -44,9 +44,9 @@ Run the release-script unit tests with:
 python3 -m unittest discover -s Scripts/tests -p 'test_*.py'
 ```
 
-The candidate manifest requires metadata, binaries, sources, and documentation for all 24 publications
+The candidate manifest requires metadata, binaries, sources, and documentation for all 27 publications
 listed in `Scripts/verify-release-artifacts.py`. The consumer verifies a framework-free core runtime, JUnit 4 without Jupiter, consumer-supplied Jupiter,
-Android API use, and both iOS compilation variants. It uses Maven coordinates rather than project
+Android API use, and the iOS, macOS, JS, and Wasm compilation variants. It uses Maven coordinates rather than project
 dependencies. Consult the [verification matrix](compatibility.md) for the runtime limits, especially iOS
 Compose UI tests.
 

@@ -51,7 +51,8 @@ class AssertionsTest {
             assertFailsWith<AssertionError> { onNodeWithTag("icon").assertMinimumTouchTarget(useTouchBounds = false) }
             assertFailsWith<AssertionError> { onNodeWithTag("icon").assertMinimumTouchTarget(minSize = 56.dp) }
             val failure = assertFailsWith<AssertionError> { onNodeWithTag("decoration").assertMinimumTouchTarget() }
-            assertContains(failure.message.orEmpty(), "at least 48.0.dp x 48.0.dp")
+            // Kotlin/JS renders a whole Float without the fraction, so the expected text comes from Dp itself.
+            assertContains(failure.message.orEmpty(), "at least ${48.dp} x ${48.dp}")
         }
 
     @Test

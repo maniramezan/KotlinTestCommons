@@ -6,8 +6,8 @@ import androidx.compose.ui.test.ComposeUiTest
 /**
  * Sets [content] wrapped in [theme], the `ComposeUiTest` counterpart of the JUnit 4 `ThemedComposeRule`.
  *
- * Use it in shared `commonTest` code, JUnit 5, and iOS tests, where no JUnit 4 rule is available. Keep the
- * theme in one value so every test renders the same way:
+ * Use it in shared `commonTest` code, JUnit 5, and iOS, macOS, and web tests, where no JUnit 4 rule is
+ * available. Keep the theme in one value so every test renders the same way:
  *
  * ```kotlin
  * val appTheme: @Composable (@Composable () -> Unit) -> Unit = { content -> AppTheme(content = content) }

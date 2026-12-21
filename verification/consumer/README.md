@@ -9,10 +9,10 @@ other dependencies use Google and Maven Central. External versions reuse the roo
 | `runtime` | Runs a JVM tool with only `core`, and checks that JUnit, kotlin-test, coroutines-test, Compose, and AndroidX Test classes are absent |
 | `junit4` | Runs `MainDispatcherRule` without Jupiter on the classpath |
 | `jupiter` | Runs `MainDispatcherExtension` with a consumer-supplied Jupiter engine |
-| `multiplatform` | Runs core/matcher probes on JVM and Android host; compiles `device` use on Android and core/Compose use on both iOS architectures |
+| `multiplatform` | Runs core/matcher probes on JVM and Android host; compiles `device` use on Android and core/Compose use on both iOS architectures, macOS, JS, and Wasm |
 
-These are packaging and API-consumption checks. They do not launch an iOS Compose UI or an Android
-instrumented consumer. Producer UI/device tests remain in the library and sample modules. See the
+These are packaging and API-consumption checks. They do not launch an iOS, macOS, or web Compose UI or an
+Android instrumented consumer. Producer UI/device tests remain in the library and sample modules. See the
 [compatibility and verification matrix](../../docs/compatibility.md).
 
 Run these commands from the repository root on macOS with JDK 21, Android SDK 37.1, Xcode selected, Python 3, and curl.
@@ -28,7 +28,7 @@ python3 Scripts/verify-release-artifacts.py --version "$candidate_version" --sta
 
 `stageRelease` writes the same Maven publications used for Central into `build/release-staging`, with
 signing disabled for this local verification. The manifest checks metadata, binaries, sources, and
-documentation for all 24 publications. No credentials or external publication are involved.
+documentation for all 27 publications. No credentials or external publication are involved.
 
 CI uses a version containing the commit SHA so Gradle cannot reuse another commit's candidate under
 the same coordinates. A release run instead stages the exact proposed stable version.

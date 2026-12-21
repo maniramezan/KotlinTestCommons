@@ -2,7 +2,8 @@
 
 The published library targets JVM 17 bytecode and Android minSdk 26. Building this repository uses
 JDK 21, Android SDK 37.1, and the checked-in Gradle wrapper listed below. Native compilation and
-simulator tests require macOS with Xcode selected.
+simulator tests require macOS with Xcode selected. The JS and Wasm tests of `compose` run in headless
+Chrome, which must be installed.
 
 The following versions are tested together. This is a tested configuration, not a claim that every
 older or newer toolchain is compatible. `python3 Scripts/check-doc-versions.py` fails when a version
@@ -46,15 +47,16 @@ JUnit 4 and Jupiter versions in the table. Older versions of these toolchains ar
 ## Targets per artifact
 
 Each artifact publishes only the targets below; Gradle cannot resolve an artifact for any other
-target. JS and Wasm tests run on Node.js. Intel iOS simulators (`iosX64`), Intel macOS
-(`macosX64`), Linux, Windows, watchOS, tvOS, and `wasmWasi` are not published.
+target. The JS and Wasm tests of `core` and `coroutines` run on Node.js; those of `compose` run in
+headless Chrome. Intel iOS simulators (`iosX64`), Intel macOS (`macosX64`), Linux, Windows, watchOS,
+tvOS, and `wasmWasi` are not published.
 
 | Artifact | Kotlin targets | Published Maven artifacts |
 |---|---|---|
 | `core` | `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs` | `core`, `core-android`, `core-jvm`, `core-iosarm64`, `core-iossimulatorarm64`, `core-macosarm64`, `core-js`, `core-wasm-js` |
 | `coroutines` | `android`, `jvm`, `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs` | `coroutines`, `coroutines-android`, `coroutines-jvm`, `coroutines-iosarm64`, `coroutines-iossimulatorarm64`, `coroutines-macosarm64`, `coroutines-js`, `coroutines-wasm-js` |
 | `junit` | Kotlin/JVM library; also usable from Android host tests | `junit` |
-| `compose` | `android`, `jvm` (desktop), `iosArm64`, `iosSimulatorArm64` | `compose`, `compose-android`, `compose-jvm`, `compose-iosarm64`, `compose-iossimulatorarm64` |
+| `compose` | `android`, `jvm` (desktop), `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`, `wasmJs` | `compose`, `compose-android`, `compose-jvm`, `compose-iosarm64`, `compose-iossimulatorarm64`, `compose-macosarm64`, `compose-js`, `compose-wasm-js` |
 | `device` | `android` | `device`, `device-android` |
 
 Some helpers exist only on part of an artifact's targets:
@@ -63,6 +65,8 @@ Some helpers exist only on part of an artifact's targets:
   and exist on JVM and Android only.
 - `compose`: the JUnit 4 `ComposeTestRule` helpers and `ThemedComposeRule` exist on JVM and Android;
   `captureToPng` and `deviceConfiguration` support all published targets, with extra overrides on Android.
+- `compose`: on JS and Wasm, `runComposeUiTest` returns a promise that the test function must return, and
+  the tests need a browser.
 - `coroutines`: on JS and Wasm, `runTestWithMain` returns a promise that the test function must return.
 
 ## What CI verifies
@@ -73,7 +77,7 @@ Some helpers exist only on part of an artifact's targets:
 | `core` Android | Host unit tests | Compiles and runs host probes |
 | `core` iOS simulator | Common unit tests on the simulator | Compiles the simulator variant |
 | `core` iOS device | Compilation and ABI validation | Compiles the device variant |
-| `core` macOS, JS, Wasm | Common unit tests on macOS and on Node.js | Not checked yet |
+| `core` macOS, JS, Wasm | Common unit tests on macOS and on Node.js | Compiles the macOS, JS, and Wasm variants |
 | `junit` JVM | JUnit 4 and Jupiter adapter tests | Runs both frameworks in separate consumers; Jupiter is absent from the JUnit 4 consumer |
 | `junit` Android | Used by sample host tests | Runs the rule in Android host tests |
 | `coroutines` JVM, Android, iOS | Common tests on every target, including the iOS simulator | Runs `runTestWithMain` from common tests on every consumer target |
@@ -81,18 +85,23 @@ Some helpers exist only on part of an artifact's targets:
 | `compose` JVM/desktop | UI tests with the host renderer | Loads core/matcher APIs from the published JVM variant |
 | `compose` Android | Robolectric helpers and sample instrumented UI tests | Compiles the Android variant and loads matcher APIs in host tests |
 | `compose` iOS | Compilation, ABI validation, and common UI tests on the simulator | Compiles both native variants |
+| `compose` macOS | Compilation, ABI validation, and common UI tests on the macOS host | Compiles the macOS variant |
+| `compose` JS, Wasm | Compilation, ABI validation, and common UI tests in headless Chrome | Compiles both web variants |
 | `device` Android | Pure-logic host tests and instrumented tests on API 26, 33, and 35 | Compiles an actual UiAutomator query using the published Android variant |
 
-**The common Compose UI tests run on the iOS simulator in CI.** The waits, matchers and assertions,
-scrolling, gestures, geometry, image capture, device configuration, and failure diagnostics helpers are
-exercised through `runComposeUiTest` on `iosSimulatorArm64`, using the same tests as desktop. The JUnit 4
-rule helpers are JVM or Android only and are not tested on iOS. Nothing runs inside a real iOS app host,
-such as UIKit interop, so an iOS app should still check those workflows in its own test host.
+**The common Compose UI tests run on the iOS simulator, the macOS host, and headless Chrome in CI.** The
+waits, matchers and assertions, scrolling, gestures, geometry, image capture, device configuration, and
+failure diagnostics helpers are exercised through `runComposeUiTest` on `iosSimulatorArm64`, `macosArm64`,
+`js`, and `wasmJs`, using the same tests as desktop. The JUnit 4 rule helpers are JVM or Android only and
+are not tested on the other targets. Nothing runs inside a real app host, such as UIKit interop, an AppKit
+window, or a page's own canvas, so an app should still check those workflows in its own test host.
 
-**JS and Wasm tests run on Node.js only.** Browser runtimes are not tested. Both are single-threaded:
-`observeFlow` drops events that arrive after its timeout, but its timer cannot interrupt synchronous
-upstream work until that work suspends. `runTestWithMain` returns a promise there, so return it from
-the test function as with `runTest`.
+**The JS and Wasm tests of `core` and `coroutines` run on Node.js only, and those of `compose` in headless
+Chrome only.** Other browsers are not tested. Both runtimes are single-threaded: `observeFlow` drops events
+that arrive after its timeout, but its timer cannot interrupt synchronous upstream work until that work
+suspends, and a Compose wait cannot yield to work that is not driven by the test's own clock and dispatcher.
+`runTestWithMain` and `runComposeUiTest` return a promise there, so return it from the test function as
+with `runTest`.
 
 Android's declared minimum is API 26. The instrumented suites run on API 26 (the minimum), 33 (per-app
 locales), and 35, each on one `google_apis` x86_64 emulator. The sample also exercises a short window

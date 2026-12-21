@@ -8,7 +8,8 @@ They demonstrate behavior using project dependencies. The separate
 
 Use JDK 21 and install Android SDK platform 37.1; the builds compile against API 37, minor level 1.
 The Android app runs on API 26 or newer. Gradle keeps the library and sample bytecode at Java 17. For
-all checks, including iOS, use macOS with Xcode selected.
+all checks, including the iOS, macOS, and web tests of the library, use macOS with Xcode selected and
+Chrome installed.
 
 | App | Run | What to read |
 |---|---|---|

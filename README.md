@@ -8,13 +8,14 @@ Shared test helpers for Kotlin, Android, and Compose Multiplatform. This is the 
 | `core` | JVM, Android, iOS (`iosArm64`, `iosSimulatorArm64`), macOS (`macosArm64`), JS, Wasm (`wasmJs`) | Spies, scripted fakes, a manual clock, async waits, flow observation, layout geometry, automation IDs, temporary files and fixtures (files on JVM and Android only). No test-framework imports. | Any test source set; can also ship in tools and apps |
 | `junit` | JVM | `MainDispatcherRule` (JUnit 4) and `MainDispatcherExtension` (JUnit Jupiter, tested with 6.x). | JVM and Android unit tests |
 | `coroutines` | Same as `core` | `MainDispatcherFixture` and `runTestWithMain`: swap `Dispatchers.Main` for a test dispatcher from shared `commonTest` code. | Shared `commonTest` and any coroutine tests |
-| `compose` | Android, desktop JVM, iOS (`iosArm64`, `iosSimulatorArm64`); no macOS, JS, or Wasm | Compose UI test waits, matchers, scrolling, gestures, assertions, geometry, themed content, device configuration overrides, image capture, and failure diagnostics. | Compose UI tests |
+| `compose` | Android, desktop JVM, iOS (`iosArm64`, `iosSimulatorArm64`), macOS (`macosArm64`), JS, Wasm (`wasmJs`) | Compose UI test waits, matchers, scrolling, gestures, assertions, geometry, themed content, device configuration overrides, image capture, and failure diagnostics. | Compose UI tests |
 | `device` | Android | Espresso waits and matchers, UiAutomator snapshots, gestures, verified text entry, launch, diagnostics, device settings. | Instrumented tests |
 
 The library targets JVM 17 bytecode and Android minSdk 26. Built with Kotlin 2.5, AGP 9, and Compose
 Multiplatform 1.13; consumers need at least the Kotlin, Compose, and coroutines versions in the
 [compatibility matrix](docs/compatibility.md#minimum-consumer-toolchain). Building this repository
-requires JDK 21 and Android SDK 37.1; iOS tests also require macOS and Xcode.
+requires JDK 21 and Android SDK 37.1; iOS and macOS tests also require macOS and Xcode, and the Compose JS
+and Wasm tests require Chrome.
 
 Some artifacts expose their dependencies through `api`: `coroutines` and `junit` bring
 `kotlinx-coroutines-test`, `device` brings JUnit 4 and AndroidX Test, and `compose` brings the Compose
@@ -204,16 +205,21 @@ Every one of them requires nodes to be displayed, that is at least partly on scr
 - Budgets: waits default to `DefaultUiTimeout` (5 seconds). Use `LongUiTimeout` (15 seconds) for cold starts.
 - Theming: `ThemedComposeRule` wraps every JUnit 4 `setContent` in a theme and keeps the wrapped rule as
   `delegate`, so `createAndroidComposeRule<MyActivity>()` still reaches its activity. `setThemedContent` does
-  the same for `ComposeUiTest` in shared, JUnit 5, and iOS tests.
+  the same for `ComposeUiTest` in shared, JUnit 5, iOS, macOS, and web tests.
+- Compare a captured image with a decoded reference using `node.captureToImage().assertMatchesGolden(golden)`.
+  The default is exact. Use `GoldenTolerance` to allow a small per-channel difference or a fraction of
+  differing pixels. Keep separate references for each renderer and density.
 - `MainTestClock.advanceFrames(n)` steps animations frame by frame. `captureToPng()` returns PNG bytes on every
   target. `withFailureDiagnostics(onFailure) { ... }` hands a failing block's semantics tree and screenshot to
   your code while the screen is still showing, then rethrows.
 
-The `ComposeTestRule` overloads and `ThemedComposeRule` exist on JVM and Android only; on iOS, use the
-`ComposeUiTest` overloads inside `runComposeUiTest`.
+The `ComposeTestRule` overloads and `ThemedComposeRule` exist on JVM and Android only; on iOS, macOS, JS, and
+Wasm, use the `ComposeUiTest` overloads inside `runComposeUiTest`. On JS and Wasm, run the tests in a browser
+and return `runComposeUiTest`'s result from the test function, because it is a promise there.
 
 `deviceConfiguration` combines layout direction, font scale, forced size, and window size overrides on every
-target; on desktop and iOS, where Compose's own overrides throw, it provides the composition locals instead.
+target; on desktop, iOS, macOS, and the web, where Compose's own overrides throw, it provides the composition
+locals instead.
 On Android an overload adds locales, dark mode, font weight, round screen, UI mode, and touchscreen:
 
 ```kotlin
@@ -295,8 +301,8 @@ Run these before opening a pull request (CI runs the same checks):
 python3 Scripts/check-doc-versions.py
 ```
 
-`check` runs every target's tests (including the iOS simulator on macOS), ktlint, the public API check,
-and each module's coverage floor. After an intended API change, run `./gradlew updateApi`. API docs are
+`check` runs every target's tests (including the iOS simulator on macOS and the Compose JS and Wasm tests
+in headless Chrome), ktlint, the public API check, and each module's coverage floor. After an intended API change, run `./gradlew updateApi`. API docs are
 built with `./gradlew dokkaGenerate`.
 
 CI also stages Maven publications and runs the [independent consumer build](verification/consumer/README.md).
