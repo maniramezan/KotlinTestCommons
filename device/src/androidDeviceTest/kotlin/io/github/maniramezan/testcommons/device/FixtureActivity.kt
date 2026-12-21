@@ -19,6 +19,10 @@ class FixtureActivity : Activity() {
             text = "Loaded"
             visibility = View.GONE
         }
+        val status = TextView(this).apply {
+            id = android.R.id.summary
+            text = "Idle"
+        }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(
@@ -27,8 +31,14 @@ class FixtureActivity : Activity() {
                     text = "Save"
                     // API 26 reports the all-caps transformed label to accessibility; keep it as written.
                     isAllCaps = false
+                    setOnClickListener { status.text = "Saved" }
+                    setOnLongClickListener {
+                        status.text = "Held"
+                        true
+                    }
                 },
             )
+            addView(status)
             addView(
                 EditText(this@FixtureActivity).apply {
                     id = android.R.id.edit
@@ -52,7 +62,13 @@ class FixtureActivity : Activity() {
                 )
             }
         }
-        setContentView(ScrollView(this).apply { addView(column) })
+        // Edge-to-edge windows draw behind the system bars; keep every control where a tap reaches it.
+        setContentView(
+            ScrollView(this).apply {
+                fitsSystemWindows = true
+                addView(column)
+            },
+        )
         Handler(Looper.getMainLooper()).postDelayed({ delayed.visibility = View.VISIBLE }, 500)
     }
 }

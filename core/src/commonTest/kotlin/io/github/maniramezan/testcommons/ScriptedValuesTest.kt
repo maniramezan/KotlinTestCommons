@@ -28,5 +28,7 @@ class ScriptedValuesTest {
     fun fallbackIsReturnedAfterExhaustion() {
         val values = ScriptedValues(listOf(1), ScriptedValues.Exhaustion.Fallback(0))
         assertEquals(listOf(1, 0, 0), List(3) { values.next() })
+        val empty = ScriptedValues(emptyList(), ScriptedValues.Exhaustion.Fallback(0))
+        assertEquals(0, empty.next())
     }
 }

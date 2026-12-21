@@ -29,6 +29,8 @@ kotlin {
             api(libs.androidx.test.runner)
             api(libs.androidx.test.espresso.core)
             api(libs.androidx.test.uiautomator)
+            // Unlike the `junit` artifact, this one keeps JUnit 4 as api: AndroidJUnitRunner runs every
+            // instrumented test on it, androidx.test:runner already brings it, and the rules here extend it.
             api(libs.junit4)
         }
         named("androidHostTest").dependencies {
