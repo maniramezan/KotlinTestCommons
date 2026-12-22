@@ -135,9 +135,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Temporary: ten fresh API 35 boots to catch the intermittent rotation failure.
-        api-level: [35]
-        attempt: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        api-level: [26, 33, 35]
+        include:
+          # API 26 cold-boots in about 20 seconds, and its quick-boot snapshot does not survive a
+          # restore on a different runner host: the guest kills the first adb shell command.
+          - api-level: 26
+            cold-boot: true
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
@@ -179,15 +182,12 @@ jobs:
           force-avd-creation: false
           emulator-options: ${{ matrix.cold-boot && '-no-snapshot' || '-no-snapshot-save' }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          # Logcat streams to a file to survive the per-test clears. The dumps hold the system UI's
-          # rotation-lock log buffer and the package that last wrote each setting.
-          script: adb logcat -v threadtime -s DSRotateLockSettingCon UiDevice WindowManager TestRunner > rotation-logcat.txt & ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest; status=$?; adb shell dumpsys activity service com.android.systemui > rotation-systemui.txt; adb shell dumpsys settings > rotation-settings.txt; exit $status
+          script: ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: device-reports-api-${{ matrix.api-level }}-${{ matrix.attempt }}
+          name: device-reports-api-${{ matrix.api-level }}
           path: |
-            rotation-*.txt
             device/build/reports/**
             device/build/outputs/androidTest-results/**
             device/build/outputs/connected_android_test_additional_output/**
