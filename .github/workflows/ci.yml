@@ -182,14 +182,15 @@ jobs:
           force-avd-creation: false
           emulator-options: ${{ matrix.cold-boot && '-no-snapshot' || '-no-snapshot-save' }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          # Logcat streams to a file so the system's rotation-lock messages survive the per-test clears.
-          script: adb logcat -v threadtime -s DSRotateLockSettingCon UiDevice WindowManager TestRunner > rotation-logcat.txt & ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest
+          # Logcat streams to a file to survive the per-test clears. The dumps hold the system UI's
+          # rotation-lock log buffer and the package that last wrote each setting.
+          script: adb logcat -v threadtime -s DSRotateLockSettingCon UiDevice WindowManager TestRunner > rotation-logcat.txt & ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest; status=$?; adb shell dumpsys activity service com.android.systemui/.SystemUIService > rotation-systemui.txt; adb shell dumpsys settings > rotation-settings.txt; exit $status
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: device-reports-api-${{ matrix.api-level }}
           path: |
-            rotation-logcat.txt
+            rotation-*.txt
             device/build/reports/**
             device/build/outputs/androidTest-results/**
             device/build/outputs/connected_android_test_additional_output/**
