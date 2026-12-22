@@ -184,7 +184,7 @@ jobs:
           disable-animations: true
           # Logcat streams to a file to survive the per-test clears. The dumps hold the system UI's
           # rotation-lock log buffer and the package that last wrote each setting.
-          script: adb logcat -v threadtime -s DSRotateLockSettingCon UiDevice WindowManager TestRunner > rotation-logcat.txt & ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest; status=$?; adb shell dumpsys activity service com.android.systemui/.SystemUIService > rotation-systemui.txt; adb shell dumpsys settings > rotation-settings.txt; exit $status
+          script: adb logcat -v threadtime -s DSRotateLockSettingCon UiDevice WindowManager TestRunner > rotation-logcat.txt & ./gradlew --continue :device:connectedAndroidDeviceTest :samples:android:connectedDebugAndroidTest; status=$?; adb shell dumpsys activity service com.android.systemui > rotation-systemui.txt; adb shell dumpsys settings > rotation-settings.txt; exit $status
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
