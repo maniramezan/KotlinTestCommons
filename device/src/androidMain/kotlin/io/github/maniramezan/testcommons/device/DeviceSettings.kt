@@ -1,6 +1,7 @@
 package io.github.maniramezan.testcommons.device
 
 import android.os.Build
+import android.os.SystemClock
 import androidx.test.uiautomator.UiDevice
 
 /** A valid application package name, safe to pass to a shell command. */
@@ -9,6 +10,11 @@ private val LANGUAGE_TAG = Regex("^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$")
 private val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 private val NUMERIC_SETTING = Regex("^-?[0-9]+(\\.[0-9]+)?$")
 private val NIGHT_MODE = Regex("^Night mode: ([a-z_]+)$", RegexOption.MULTILINE)
+
+// The system UI reacts to a new rotation lock in the background, a few hundred milliseconds late on a
+// loaded emulator. Unlocking before it has done so makes it lock the rotation again. It gives no
+// signal when it is done, so the lock is held for a fixed time.
+private const val ROTATION_LOCK_HOLD_MILLIS = 1_000L
 
 /**
  * Sets the per-app languages of [packageName], like choosing an app language in Settings.
@@ -112,6 +118,8 @@ private fun UiDevice.settingsRunner(): ShellRunner = ShellRunner { command ->
 internal fun UiDevice.applyDeviceSettings(requested: RequestedDeviceSettings): List<String> =
     applyDeviceSettings(requested, settingsRunner()) { landscape ->
         if (landscape) setOrientationLandscape() else setOrientationPortrait()
+        waitForIdle()
+        SystemClock.sleep(ROTATION_LOCK_HOLD_MILLIS)
     }
 
 /**
