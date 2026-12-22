@@ -111,6 +111,27 @@ class PublicationManifestTest(unittest.TestCase):
                     RELEASE.read_manifest(path, VERSION)
 
 
+class PublishedCheckTest(unittest.TestCase):
+    def check(self, probe):
+        return RELEASE.is_published("https://repo.example", VERSION, probe=probe)
+
+    def test_reports_a_wholly_present_version(self):
+        self.assertTrue(self.check(lambda _: 200))
+
+    def test_reports_a_wholly_absent_version(self):
+        self.assertFalse(self.check(lambda _: 404))
+
+    def test_rejects_a_partly_present_version(self):
+        with self.assertRaisesRegex(ValueError, "Cannot tell"):
+            self.check(lambda url: 200 if url.endswith(".pom") else 404)
+
+    def test_rejects_unreachable_and_failing_repositories(self):
+        for status in (0, 403, 500):
+            with self.subTest(status=status):
+                with self.assertRaisesRegex(ValueError, "Cannot tell"):
+                    self.check(lambda _: status)
+
+
 class PublicationWaitTest(unittest.TestCase):
     def test_retries_only_missing_files(self):
         calls = []

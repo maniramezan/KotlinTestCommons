@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record staged publications or wait until their files can be downloaded from Maven Central."""
+"""Record staged publications, or check for their files on Maven Central and wait for them."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -112,6 +112,22 @@ def check_url(url):
     return status
 
 
+def is_published(repository, version, probe=check_url):
+    """Report whether a version is on the repository; fail unless it is wholly present or absent."""
+    paths = [path for artifact in ARTIFACTS for path in publication_paths(artifact, version)]
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        statuses = list(executor.map(probe, [repository.rstrip("/") + "/" + path for path in paths]))
+    if all(status in (200, 206) for status in statuses):
+        return True
+    if all(status == 404 for status in statuses):
+        return False
+    unexpected = [f"  {status}: {path}" for path, status in zip(paths, statuses) if status != 404]
+    raise ValueError("\n".join(
+        [f"Cannot tell whether {version} is published; wait for Central and rerun. Files not reported absent:"]
+        + unexpected
+    ))
+
+
 def wait_for_publication(
     repository, paths, timeout, interval, probe=check_url,
     monotonic=time.monotonic, sleep=time.sleep, report=print,
@@ -148,7 +164,9 @@ def wait_for_publication(
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--manifest", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--manifest", type=Path)
+    mode.add_argument("--check-published", action="store_true")
     parser.add_argument("--staging-repository", type=Path)
     parser.add_argument("--repository", default="https://repo.maven.apache.org/maven2")
     parser.add_argument("--timeout-seconds", type=float, default=1800)
@@ -158,7 +176,13 @@ def main():
         parser.error("version must be an exact version")
     if args.timeout_seconds < 0 or args.interval_seconds <= 0:
         parser.error("timeout must be nonnegative and interval must be positive")
+    if args.check_published and args.staging_repository:
+        parser.error("--staging-repository needs --manifest")
     try:
+        if args.check_published:
+            published = is_published(args.repository, args.version)
+            print(f"published={str(published).lower()}")
+            return 0
         if args.staging_repository:
             manifest = collect_manifest(args.staging_repository, args.version)
             args.manifest.parent.mkdir(parents=True, exist_ok=True)

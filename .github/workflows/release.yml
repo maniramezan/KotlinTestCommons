@@ -181,13 +181,26 @@ jobs:
           done
           if [ "$missing" = true ]; then exit 1; fi
 
+      # A version stays untagged until public verification passes, so a later run can reach this job
+      # after the upload. Central rejects a second upload; verify and tag still run when it is skipped.
+      - name: Check Maven Central for this version
+        id: central
+        env:
+          RELEASE_VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 Scripts/verify-release-artifacts.py --version "$RELEASE_VERSION" --check-published | tee -a "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v6.3.0
+        if: steps.central.outputs.published == 'false'
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6.5.0
+        if: steps.central.outputs.published == 'false'
 
       - name: Publish to Maven Central
+        if: steps.central.outputs.published == 'false'
         env:
           ORG_GRADLE_PROJECT_VERSION_NAME: ${{ needs.detect.outputs.version }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
