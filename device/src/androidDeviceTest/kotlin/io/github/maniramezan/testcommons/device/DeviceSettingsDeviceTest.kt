@@ -81,8 +81,11 @@ class DeviceSettingsDeviceTest {
         assertEquals(night, nightMode())
     }
 
+    // Temporary: repeated to catch the intermittent failure with diagnostics.
     @Test
-    fun landscapeIsRestoredToThePreviousRotationSettings() {
+    fun landscapeIsRestoredToThePreviousRotationSettings() = repeat(40) { restoreLandscapeOnce() }
+
+    private fun restoreLandscapeOnce() {
         val accelerometer = setting("system", "accelerometer_rotation")
         val userRotation = setting("system", "user_rotation")
         val rotation = device.displayRotation
