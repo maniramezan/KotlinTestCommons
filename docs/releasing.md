@@ -149,6 +149,12 @@ retained, so verification can retry without uploading the immutable version agai
 jobs; Central rejects a second upload of the same version. The original run retains its release commit,
 manifest, and version.
 
+A later run of the workflow, started by another push to `main` while the version is still untagged,
+skips the upload when every publication's metadata, binary, sources, and documentation are already on
+Maven Central, then verifies and tags as usual. It fails without uploading if only some of those files
+are there or Central cannot be read. Central may not serve a fresh upload for a while, and a run that
+checks in that window still attempts it and is rejected.
+
 If tagging fails after public verification succeeded, rerun the failed job. release-please tags only
 merged release PRs still labeled `autorelease: pending`, and the job then checks that the tag points
 at the published commit. Until the tag exists, release-please does not open the next release PR.
