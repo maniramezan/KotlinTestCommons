@@ -163,6 +163,6 @@ For an already tagged version, verify its downloads without invoking publishing:
 
 <!-- x-release-please-start-version -->
 ```sh
-./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion=0.6.1 --refresh-dependencies
+./gradlew -p verification/consumer verifyConsumer -PtestCommonsVersion=0.6.0 --refresh-dependencies
 ```
 <!-- x-release-please-end -->
